@@ -190,6 +190,12 @@
     .label-blue   { bottom: -24px; left: 0%; }
     .label-yellow { bottom: -24px; left: 60%; }
 
+        .player-label.active-turn {
+      background: #22c55e; /* चमकदार हरा रंग */
+      color: #ffffff;      /* सफ़ेद टेक्स्ट */
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+    }
+
   </style>
 </head>
 <body>
@@ -306,10 +312,10 @@
   socket.on('gameState', (state) => {
     currentState = state;
     renderGame();
-        // पुराने नाम हटाएँ
+            // पुराने नाम हटाएँ
     document.querySelectorAll('.player-label').forEach(el => el.remove());
 
-    // हर खिलाड़ी का नाम उसके रंग वाले बेस के नीचे जोड़ें
+    // हर खिलाड़ी का नाम उसके रंग वाले बेस के ऊपर/नीचे जोड़ें
     if (state && state.players) {
       const board = document.getElementById('board');
       const colorOrder = ['red', 'green', 'yellow', 'blue'];
@@ -317,13 +323,21 @@
         const col = p.color || colorOrder[idx];
         const lbl = document.createElement('div');
         lbl.className = `player-label label-${col}`;
+
+        // जिसकी बारी हो उसका बैकग्राउंड हरा करें
+        const isTurn = (state.currentPlayerIndex === idx) ||
+                       (state.currentTurn === idx) ||
+                       (state.turn === idx) ||
+                       (state.turn === col);
+        if (isTurn) {
+          lbl.classList.add('active-turn');
+        }
+
         lbl.textContent = p.name || col.toUpperCase();
         board.appendChild(lbl);
       });
     }
-
-  });
-
+});
   function startGame() { socket.emit('startGame'); }
   function rollDice() { socket.emit('rollDice'); }
   function resetGame() { socket.emit('resetGame'); }

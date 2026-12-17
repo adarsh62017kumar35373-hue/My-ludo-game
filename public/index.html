@@ -107,7 +107,7 @@
     <div id="adminPanel">
       <h3>⚙️ Admin Control (Next Dice)</h3>
       <div id="adminControls"></div>
-      <button class="btn" style="background:#e53935; padding:8px;" onclick="resetGame()">गेम रीसेट करें</button>
+      <button class="btn" style="background:#e53935; padding:8px;" onclick="resetGame()">Reset Game</button>
     </div>
   </div>
 
@@ -238,7 +238,7 @@
     if (currentState.winner) {
       document.getElementById('statusBar').innerText = `🏆 WINNER: ${currentState.winner}!`;
     } else if (!currentState.started) {
-      document.getElementById('statusBar').innerText = `प्लेयर्स जुड़े हैं: ${activePlayers.map(p => p.name).join(', ')}`;
+      document.getElementById('statusBar').innerText = `Players: ${activePlayers.map(p => p.name).join(', ')}`;
     } else {
       document.getElementById('statusBar').innerText = `बारी: ${turnPlayer ? turnPlayer.name : ''} (${turnPlayer ? turnPlayer.color.toUpperCase() : ''})`;
     }

@@ -199,6 +199,42 @@
       box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
     }
         #statusBar { display: none; }
+    
+        /* हर खिलाड़ी के नाम के पास अपना छोटा डाइस बॉक्स */
+    .player-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px;
+      gap: 4px;
+    }
+    .mini-dice {
+      width: 24px;
+      height: 24px;
+      background: #ffffff;
+      color: #111111;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: bold;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+      border: 1px solid #ccc;
+      flex-shrink: 0;
+    }
+    .player-label.active-turn .mini-dice {
+      cursor: pointer;
+      pointer-events: auto;
+      border: 2px solid #ffeb3b;
+      box-shadow: 0 0 8px #ffeb3b;
+      animation: dicePulse 0.8s infinite alternate;
+    }
+    @keyframes dicePulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
+
 
 
   </style>
@@ -321,22 +357,30 @@
     renderAdminPanel();
   });
 
+    let lastDiceByPlayer = {}; // हर खिलाड़ी का आखिरी नंबर याद रखने के लिए
+
   socket.on('gameState', (state) => {
     currentState = state;
     renderGame();
-            // पुराने नाम हटाएँ
+
+    // पुराने नाम हटाएँ
     document.querySelectorAll('.player-label').forEach(el => el.remove());
 
-    // हर खिलाड़ी का नाम उसके रंग वाले बेस के ऊपर/नीचे जोड़ें
     if (state && state.players) {
       const board = document.getElementById('board');
       const colorOrder = ['red', 'green', 'yellow', 'blue'];
+
+      // जिस खिलाड़ी ने अभी-अभी पासा फेंका, उसका नंबर सेव करें
+      if (state.diceValue) {
+        lastDiceByPlayer[state.turn] = state.diceValue;
+      }
+
       state.players.forEach((p, idx) => {
+        if (!p) return;
         const col = p.color || colorOrder[idx];
         const lbl = document.createElement('div');
         lbl.className = `player-label label-${col}`;
 
-        // जिसकी बारी हो उसका बैकग्राउंड हरा करें
         const isTurn = (state.currentPlayerIndex === idx) ||
                        (state.currentTurn === idx) ||
                        (state.turn === idx) ||
@@ -345,11 +389,30 @@
           lbl.classList.add('active-turn');
         }
 
-        lbl.textContent = p.name || col.toUpperCase();
+        // नाम
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = p.name || col.toUpperCase();
+        nameSpan.style.overflow = 'hidden';
+        nameSpan.style.textOverflow = 'ellipsis';
+        lbl.appendChild(nameSpan);
+
+        // छोटा डाइस बॉक्स
+        const diceBox = document.createElement('div');
+        diceBox.className = 'mini-dice';
+        const showVal = lastDiceByPlayer[idx] || (isTurn ? (state.diceValue || '🎲') : '-');
+        diceBox.textContent = showVal;
+
+        // अपनी बारी में डाइस बॉक्स पर क्लिक करके भी रोल कर सकें
+        if (isTurn && idx === myIndex && !state.hasRolled && state.started && !state.winner) {
+          diceBox.onclick = () => rollDice();
+        }
+
+        lbl.appendChild(diceBox);
         board.appendChild(lbl);
       });
     }
-});
+  });
+
   function startGame() { socket.emit('startGame'); }
   function rollDice() { socket.emit('rollDice'); }
   function resetGame() { socket.emit('resetGame'); }

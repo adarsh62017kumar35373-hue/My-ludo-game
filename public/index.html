@@ -143,6 +143,31 @@
     .dice-btns button { padding: 4px 8px; margin: 0 1px; border: none; border-radius: 5px; background: #444; color: #fff; cursor: pointer; }
     .dice-btns button.selected { background: #ff9800; color: #000; font-weight: bold; }
 
+        /* असली लूडो जैसा बड़ा सेंटर तिकोना (Home Center) */
+    .home-overlay {
+      position: absolute;
+      top: 40%; left: 40%;
+      width: 20%; height: 20%;
+      background: conic-gradient(
+        #4caf50 0 90deg,
+        #ffca28 90deg 180deg,
+        #2196f3 180deg 270deg,
+        #ef5350 270deg 360deg
+      );
+      border: 2px solid #fff;
+      box-shadow: 0 0 8px rgba(0,0,0,0.4);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* चारों कोनों के अंदर का सफ़ेद बेस बॉक्स */
+    .base-inner {
+      background: #ffffff !important;
+      border-radius: 6px;
+      border: none !important;
+      box-shadow: inset 0 0 6px rgba(0,0,0,0.12);
+    }
+
   </style>
 </head>
 <body>

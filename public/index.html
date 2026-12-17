@@ -82,26 +82,26 @@
       <button class="tab active" onclick="setRole('player')">Player</button>
       <button class="tab" onclick="setRole('admin')">Admin</button>
     </div>
-    <input type="text" id="playerName" placeholder="अपना नाम लिखें">
+    <input type="text" id="playerName" placeholder="Name">
     <div id="adminFields" style="display:none;">
       <input type="text" id="adminId" placeholder="Admin ID (admin)">
       <input type="password" id="adminPass" placeholder="Password (admin123)">
     </div>
-    <button class="btn" onclick="login()">गेम में जुड़ें</button>
+    <button class="btn" onclick="login()">JOIN GAME</button>
     <div id="loginError"></div>
   </div>
 
   <!-- गेम स्क्रीन -->
   <div id="gameScreen">
-    <div id="statusBar">कनेक्ट हो रहा है...</div>
+    <div id="statusBar">Connecting</div>
     <div id="msgBox"></div>
     <div id="board"></div>
 
     <div id="controls">
       <div id="diceDisplay">-</div>
-      <button id="rollBtn" class="btn" onclick="rollDice()" disabled>पासा फेंकें (Roll)</button>
+      <button id="rollBtn" class="btn" onclick="rollDice()" disabled>Roll Dice</button>
     </div>
-    <button id="startBtn" class="btn" onclick="startGame()">गेम शुरू करें (Start Game)</button>
+    <button id="startBtn" class="btn" onclick="startGame()">Start Game</button>
 
     <!-- एडमिन पैनल -->
     <div id="adminPanel">
@@ -236,7 +236,7 @@
     const turnPlayer = currentState.players[currentState.turn];
 
     if (currentState.winner) {
-      document.getElementById('statusBar').innerText = `🏆 विजेता: ${currentState.winner}!`;
+      document.getElementById('statusBar').innerText = `🏆 WINNER: ${currentState.winner}!`;
     } else if (!currentState.started) {
       document.getElementById('statusBar').innerText = `प्लेयर्स जुड़े हैं: ${activePlayers.map(p => p.name).join(', ')}`;
     } else {

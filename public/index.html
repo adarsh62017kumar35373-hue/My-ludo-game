@@ -198,6 +198,8 @@
       color: #ffffff;      /* सफ़ेद टेक्स्ट */
       box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
     }
+        #statusBar { display: none; }
+
 
   </style>
 </head>
@@ -303,9 +305,16 @@
     buildBoard();
   });
 
-  socket.on('message', (msg) => {
-    document.getElementById('msgBox').innerText = msg;
+    socket.on('message', (msg) => {
+    const msgBox = document.getElementById('msgBox');
+    if (msg.includes('गेम शुरू हो गया')) {
+      msgBox.innerText = 'Game Started!';
+      setTimeout(() => { msgBox.innerText = ''; }, 4000);
+    } else {
+      msgBox.innerText = msg;
+    }
   });
+
 
   socket.on('adminForcedState', (state) => {
     forcedDice = state;

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ऑनलाइन लूडो गेम</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #1e1e2f; color: #fff; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 10px; }
+    h2 { margin: 8px 0; font-size: 1.4rem; }
+    
+    /* लॉग इन स्क्रीन */
+    #loginBox { background: #2c2c44; padding: 20px; border-radius: 12px; width: 100%; max-width: 340px; margin-top: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+    .tab { flex: 1; padding: 10px; border: none; border-radius: 8px; background: #3f3f5f; color: #fff; cursor: pointer; font-weight: bold; }
+    .tab.active { background: #ff9800; color: #000; }
+    input { width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px; border: none; font-size: 1rem; }
+    .btn { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 8px; background: #4caf50; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
+    .btn:disabled { background: #666; cursor: not-allowed; }
+    #loginError { color: #ff5252; font-size: 0.9rem; margin-top: 8px; text-align: center; }
+
+    /* गेम स्क्रीन */
+    #gameScreen { display: none; width: 100%; max-width: 420px; flex-direction: column; align-items: center; }
+    #statusBar { width: 100%; background: #2c2c44; padding: 10px; border-radius: 10px; text-align: center; margin-bottom: 8px; font-size: 0.95rem; }
+    #msgBox { color: #ffd54f; font-size: 0.85rem; min-height: 18px; margin-bottom: 6px; text-align: center; }
+
+    /* लूडो बोर्ड */
+    #board {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      grid-template-rows: repeat(15, 1fr);
+      width: 94vw; max-width: 390px;
+      height: 94vw; max-height: 390px;
+      background: #fff;
+      border: 3px solid #333;
+      position: relative;
+    }
+    .cell { border: 0.5px solid #ccc; display: flex; align-items: center; justify-content: center; position: relative; font-size: 10px; }
+    .red-bg { background: #e53935; }
+    .green-bg { background: #43a047; }
+    .yellow-bg { background: #fdd835; }
+    .blue-bg { background: #1e88e5; }
+    .safe { background-image: radial-gradient(circle, #bbb 25%, transparent 26%); }
+    .home-center { background: conic-gradient(#43a047 0 90deg, #fdd835 90deg 180deg, #1e88e5 180deg 270deg, #e53935 270deg 360deg); }
+
+    /* गोटियाँ (Tokens) */
+    .token {
+      width: 78%; height: 78%; border-radius: 50%;
+      border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      position: absolute; cursor: pointer; z-index: 5;
+      transition: transform 0.15s;
+    }
+    .token.red { background: #c62828; }
+    .token.green { background: #2e7d32; }
+    .token.yellow { background: #f9a825; }
+    .token.blue { background: #1565c0; }
+    .token.movable { animation: pulse 0.7s infinite; z-index: 10; border-color: #000; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+    /* कंट्रोल्स */
+    #controls { width: 100%; display: flex; gap: 10px; margin-top: 10px; align-items: center; justify-content: space-between; }
+    #diceDisplay { width: 56px; height: 56px; background: #fff; color: #000; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: bold; }
+    #rollBtn { flex: 1; margin: 0; background: #ff9800; color: #000; }
+    #startBtn { background: #2196f3; margin-top: 8px; }
+
+    /* एडमिन पैनल */
+    #adminPanel { display: none; width: 100%; background: #2c2c44; padding: 12px; border-radius: 10px; margin-top: 12px; border: 1px solid #ff9800; }
+    #adminPanel h3 { margin: 0 0 8px 0; font-size: 1rem; color: #ff9800; }
+    .admin-row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; font-size: 0.85rem; }
+    .dice-btns button { padding: 4px 7px; margin: 0 1px; border: none; border-radius: 4px; background: #444; color: #fff; cursor: pointer; }
+    .dice-btns button.selected { background: #ff9800; color: #000; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h2>🎲 ऑनलाइन लूडो</h2>
+
+  <!-- लॉग इन बॉक्स -->
+  <div id="loginBox">
+    <div class="tabs">
+      <button class="tab active" onclick="setRole('player')">Player</button>
+      <button class="tab" onclick="setRole('admin')">Admin</button>
+    </div>
+    <input type="text" id="playerName" placeholder="अपना नाम लिखें">
+    <div id="adminFields" style="display:none;">
+      <input type="text" id="adminId" placeholder="Admin ID (admin)">
+      <input type="password" id="adminPass" placeholder="Password (admin123)">
+    </div>
+    <button class="btn" onclick="login()">गेम में जुड़ें</button>
+    <div id="loginError"></div>
+  </div>
+
+  <!-- गेम स्क्रीन -->
+  <div id="gameScreen">
+    <div id="statusBar">कनेक्ट हो रहा है...</div>
+    <div id="msgBox"></div>
+    <div id="board"></div>
+
+    <div id="controls">
+      <div id="diceDisplay">-</div>
+      <button id="rollBtn" class="btn" onclick="rollDice()" disabled>पासा फेंकें (Roll)</button>
+    </div>
+    <button id="startBtn" class="btn" onclick="startGame()">गेम शुरू करें (Start Game)</button>
+
+    <!-- एडमिन पैनल -->
+    <div id="adminPanel">
+      <h3>⚙️ Admin Control (Next Dice)</h3>
+      <div id="adminControls"></div>
+      <button class="btn" style="background:#e53935; padding:8px;" onclick="resetGame()">गेम रीसेट करें</button>
+    </div>
+  </div>
+
+<script>
+  const socket = io();
+  let role = 'player';
+  let myIndex = -1;
+  let isAdmin = false;
+  let currentState = null;
+  let forcedDice = {};
+
+  const START_OFFSET = [0, 13, 26, 39];
+  const SAFE_SPOTS = [0, 8, 13, 21, 26, 34, 39, 47];
+
+  // 52 बाहरी खानों के (row, col)
+  const TRACK = [
+    [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+    [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+    [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+    [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+  ];
+
+  // होम स्ट्रेच (51 से 55)
+  const HOME_PATH = [
+    [[7,1],[7,2],[7,3],[7,4],[7,5]],
+    [[1,7],[2,7],[3,7],[4,7],[5,7]],
+    [[7,13],[7,12],[7,11],[7,10],[7,9]],
+    [[13,7],[12,7],[11,7],[10,7],[9,7]]
+  ];
+
+  // बेस पोजीशन (-1)
+  const BASES = [
+    [[1,1],[1,4],[4,1],[4,4]],
+    [[1,10],[1,13],[4,10],[4,13]],
+    [[10,10],[10,13],[13,10],[13,13]],
+    [[10,1],[10,4],[13,1],[13,4]]
+  ];
+
+  function setRole(r) {
+    role = r;
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i === 0 && r === 'player') || (i === 1 && r === 'admin')));
+    document.getElementById('adminFields').style.display = r === 'admin' ? 'block' : 'none';
+  }
+
+  function login() {
+    socket.emit('login', {
+      role,
+      name: document.getElementById('playerName').value,
+      adminId: document.getElementById('adminId').value,
+      adminPass: document.getElementById('adminPass').value
+    });
+  }
+
+  socket.on('loginError', (msg) => {
+    document.getElementById('loginError').innerText = msg;
+  });
+
+  socket.on('loginSuccess', (data) => {
+    myIndex = data.playerIndex;
+    isAdmin = data.isAdmin;
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'flex';
+    if (isAdmin) document.getElementById('adminPanel').style.display = 'block';
+    buildBoard();
+  });
+
+  socket.on('message', (msg) => {
+    document.getElementById('msgBox').innerText = msg;
+  });
+
+  socket.on('adminForcedState', (state) => {
+    forcedDice = state;
+    renderAdminPanel();
+  });
+
+  socket.on('gameState', (state) => {
+    currentState = state;
+    renderGame();
+  });
+
+  function startGame() { socket.emit('startGame'); }
+  function rollDice() { socket.emit('rollDice'); }
+  function resetGame() { socket.emit('resetGame'); }
+
+  function buildBoard() {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    for (let r = 0; r < 15; r++) {
+      for (let c = 0; c < 15; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.id = `cell-${r}-${c}`;
+
+        if (r < 6 && c < 6) cell.classList.add('red-bg');
+        else if (r < 6 && c > 8) cell.classList.add('green-bg');
+        else if (r > 8 && c > 8) cell.classList.add('yellow-bg');
+        else if (r > 8 && c < 6) cell.classList.add('blue-bg');
+        else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) cell.classList.add('home-center');
+
+        if (r === 7 && c >= 1 && c <= 5) cell.classList.add('red-bg');
+        if (c === 7 && r >= 1 && r <= 5) cell.classList.add('green-bg');
+        if (r === 7 && c >= 9 && c <= 13) cell.classList.add('yellow-bg');
+        if (c === 7 && r >= 9 && r <= 13) cell.classList.add('blue-bg');
+
+        SAFE_SPOTS.forEach(idx => {
+          if (TRACK[idx][0] === r && TRACK[idx][1] === c) cell.classList.add('safe');
+        });
+
+        board.appendChild(cell);
+      }
+    }
+  }
+
+  function getCoords(pIdx, tIdx, pos) {
+    if (pos === -1) return BASES[pIdx][tIdx];
+    if (pos === 56) return [7, 7];
+    if (pos >= 51) return HOME_PATH[pIdx][pos - 51];
+    return TRACK[(START_OFFSET[pIdx] + pos) % 52];
+  }
+
+  function renderGame() {
+    if (!currentState) return;
+    document.querySelectorAll('.token').forEach(el => el.remove());
+
+    const activePlayers = currentState.players.filter(p => p !== null);
+    const turnPlayer = currentState.players[currentState.turn];
+
+    if (currentState.winner) {
+      document.getElementById('statusBar').innerText = `🏆 विजेता: ${currentState.winner}!`;
+    } else if (!currentState.started) {
+      document.getElementById('statusBar').innerText = `प्लेयर्स जुड़े हैं: ${activePlayers.map(p => p.name).join(', ')}`;
+    } else {
+      document.getElementById('statusBar').innerText = `बारी: ${turnPlayer ? turnPlayer.name : ''} (${turnPlayer ? turnPlayer.color.toUpperCase() : ''})`;
+    }
+
+    document.getElementById('startBtn').style.display = currentState.started ? 'none' : 'block';
+    document.getElementById('diceDisplay').innerText = currentState.diceValue || '-';
+    document.getElementById('rollBtn').disabled = !(currentState.started && !currentState.winner && currentState.turn === myIndex && !currentState.hasRolled);
+
+    currentState.players.forEach((p, pIdx) => {
+      if (!p) return;
+      p.tokens.forEach((pos, tIdx) => {
+        const [r, c] = getCoords(pIdx, tIdx, pos);
+        const cell = document.getElementById(`cell-${r}-${c}`);
+        if (!cell) return;
+
+        const tok = document.createElement('div');
+        tok.className = `token ${p.color}`;
+        
+        const canMove = currentState.started && !currentState.winner && currentState.turn === myIndex && pIdx === myIndex && currentState.hasRolled &&
+          ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56));
+
+        if (canMove) {
+          tok.classList.add('movable');
+          tok.onclick = () => socket.emit('moveToken', tIdx);
+        }
+        cell.appendChild(tok);
+      });
+    });
+
+    if (isAdmin) renderAdminPanel();
+  }
+
+  function renderAdminPanel() {
+    if (!currentState) return;
+    const container = document.getElementById('adminControls');
+    container.innerHTML = '';
+    currentState.players.forEach((p, idx) => {
+      if (!p) return;
+      const row = document.createElement('div');
+      row.className = 'admin-row';
+      let btns = `<button class="${!forcedDice[idx] ? 'selected' : ''}" onclick="setForce(${idx}, null)">Auto</button>`;
+      for (let v = 1; v <= 6; v++) {
+        btns += `<button class="${forcedDice[idx] === v ? 'selected' : ''}" onclick="setForce(${idx}, ${v})">${v}</button>`;
+      }
+      row.innerHTML = `<span>${p.name} (${p.color})</span><div class="dice-btns">${btns}</div>`;
+      container.appendChild(row);
+    });
+  }
+
+  function setForce(targetIndex, value) {
+    socket.emit('setForcedDice', { targetIndex, value });
+  }
+</script>
+</body>
+</html>
+

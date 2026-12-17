@@ -290,7 +290,7 @@
   function rollDice() { socket.emit('rollDice'); }
   function resetGame() { socket.emit('resetGame'); }
 
-  function buildBoard() {
+    function buildBoard() {
     const board = document.getElementById('board');
     board.innerHTML = '';
     for (let r = 0; r < 15; r++) {
@@ -299,17 +299,30 @@
         cell.className = 'cell';
         cell.id = `cell-${r}-${c}`;
 
-        if (r < 6 && c < 6) cell.classList.add('red-bg');
-        else if (r < 6 && c > 8) cell.classList.add('green-bg');
-        else if (r > 8 && c > 8) cell.classList.add('yellow-bg');
-        else if (r > 8 && c < 6) cell.classList.add('blue-bg');
-        else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) cell.classList.add('home-center');
+        // चारों कोने (बेस)
+        if (r < 6 && c < 6) {
+          cell.classList.add('red-bg');
+          if (r >= 1 && r <= 4 && c >= 1 && c <= 4) cell.classList.add('base-inner');
+        } else if (r < 6 && c > 8) {
+          cell.classList.add('green-bg');
+          if (r >= 1 && r <= 4 && c >= 10 && c <= 13) cell.classList.add('base-inner');
+        } else if (r > 8 && c > 8) {
+          cell.classList.add('yellow-bg');
+          if (r >= 10 && r <= 13 && c >= 10 && c <= 13) cell.classList.add('base-inner');
+        } else if (r > 8 && c < 6) {
+          cell.classList.add('blue-bg');
+          if (r >= 10 && r <= 13 && c >= 1 && c <= 4) cell.classList.add('base-inner');
+        } else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
+          cell.classList.add('home-center');
+        }
 
+        // होम स्ट्रेच (अंदर का रास्ता)
         if (r === 7 && c >= 1 && c <= 5) cell.classList.add('red-bg');
         if (c === 7 && r >= 1 && r <= 5) cell.classList.add('green-bg');
         if (r === 7 && c >= 9 && c <= 13) cell.classList.add('yellow-bg');
         if (c === 7 && r >= 9 && r <= 13) cell.classList.add('blue-bg');
 
+        // सेफ़ स्पॉट (स्टार)
         SAFE_SPOTS.forEach(idx => {
           if (TRACK[idx][0] === r && TRACK[idx][1] === c) cell.classList.add('safe');
         });
@@ -317,7 +330,13 @@
         board.appendChild(cell);
       }
     }
+
+    // बीच में एक ही बड़ा 4-रंग का तिकोना जोड़ना
+    const center = document.createElement('div');
+    center.className = 'home-overlay';
+    board.appendChild(center);
   }
+
 
   function getCoords(pIdx, tIdx, pos) {
     if (pos === -1) return BASES[pIdx][tIdx];

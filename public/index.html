@@ -424,6 +424,11 @@
         if (isTurn && idx === myIndex && !state.hasRolled && state.started && !state.winner) {
           diceBox.onclick = () => rollDice();
         }
+        // बोर्ड घूमने पर भी नाम और डाइस बॉक्स को सीधा रखने के लिए
+        const rotations = [270, 180, 90, 0];
+        const boardAngle = (typeof myIndex !== 'undefined' && myIndex >= 0) ? (rotations[myIndex] || 0) : 0;
+        lbl.style.transform = `rotate(${-boardAngle}deg)`;
+
 
         lbl.appendChild(diceBox);
         board.appendChild(lbl);

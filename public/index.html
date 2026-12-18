@@ -351,7 +351,7 @@
     // बोर्ड को खिलाड़ी के रंग के हिसाब से घुमाना
     const boardEl = document.getElementById('board') || document.querySelector('.board') || document.querySelector('canvas');
     if (boardEl && data.playerIndex !== undefined) {
-      const rotations = [0, 90, 180, 270];
+      const rotations = [270, 180, 90, 0];
       const angle = rotations[data.playerIndex] || 0;
       boardEl.style.transform = `rotate(${angle}deg)`;
       boardEl.style.transition = 'transform 0.5s ease';

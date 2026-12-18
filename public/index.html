@@ -456,8 +456,10 @@
         lbl.style.right = 'auto';
         lbl.style.transform = 'none';
         Object.assign(lbl.style, cornerStyles[screenSlot]);
-        wrapper.appendChild(lbl);
-      });
+             wrapper.appendChild(lbl);
+   });
+ }
+
 
 
   function startGame() { socket.emit('startGame'); }

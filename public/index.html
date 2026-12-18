@@ -341,14 +341,24 @@
     document.getElementById('loginError').innerText = msg;
   });
 
-  socket.on('loginSuccess', (data) => {
+    socket.on('loginSuccess', (data) => {
     myIndex = data.playerIndex;
     isAdmin = data.isAdmin;
     document.getElementById('loginBox').style.display = 'none';
     document.getElementById('gameScreen').style.display = 'flex';
     if (isAdmin) document.getElementById('adminPanel').style.display = 'block';
     buildBoard();
+
+    // बोर्ड को खिलाड़ी के रंग के हिसाब से घुमाना
+    const boardEl = document.getElementById('board') || document.querySelector('.board') || document.querySelector('canvas');
+    if (boardEl && data.playerIndex !== undefined) {
+      const rotations = [0, 90, 180, 270];
+      const angle = rotations[data.playerIndex] || 0;
+      boardEl.style.transform = `rotate(${angle}deg)`;
+      boardEl.style.transition = 'transform 0.5s ease';
+    }
   });
+
 
     socket.on('message', (msg) => {
     const msgBox = document.getElementById('msgBox');

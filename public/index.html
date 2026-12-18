@@ -653,7 +653,8 @@
 
     document.getElementById('startBtn').style.display = currentState.started ? 'none' : 'block';
     document.getElementById('diceDisplay').innerText = currentState.diceValue || '-';
-    document.getElementById('rollBtn').disabled = !(currentState.started && !currentState.winner && currentState.turn === myIndex && !currentState.hasRolled);
+        const canRoll = currentState.started && !currentState.winner && currentState.turn === myIndex && !currentState.hasRolled;
+    document.getElementById('diceDisplay').classList.toggle('disabled-dice', !canRoll);
 
     currentState.players.forEach((p, pIdx) => {
       if (!p) return;

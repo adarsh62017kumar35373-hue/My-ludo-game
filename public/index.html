@@ -246,122 +246,163 @@
       from { transform: scale(1); }
       to { transform: scale(1.12); }
     }
-    /* Animated Background for Both Login & Game Screen */
-    body {
-      background: linear-gradient(-45deg, #090d1f, #1c1245, #0a2a47, #241038) !important;
-      background-size: 400% 400% !important;
-      animation: bgGradientFlow 12s ease infinite;
+        /* ===== ROYAL LUDO KING THEME ===== */
+    html, body {
       overflow-x: hidden;
     }
 
-    body::before,
+    body {
+      background: radial-gradient(circle at center, #12337d 0%, #07163b 60%, #03091a 100%) !important;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    /* Rotating Golden Sunburst Rays */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 220vmax;
+      height: 220vmax;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 215, 0, 0.11) 0deg 10deg,
+        transparent 10deg 22.5deg
+      );
+      pointer-events: none;
+      z-index: 0;
+      animation: royalSunburstSpin 45s linear infinite;
+    }
+
+    /* Twinkling Golden Sparkles */
     body::after {
       content: "";
       position: fixed;
-      width: 280px;
-      height: 280px;
-      border-radius: 50%;
-      filter: blur(75px);
-      opacity: 0.35;
+      inset: 0;
+      background-image:
+        radial-gradient(2px 2px at 15% 20%, #fff4b8, transparent),
+        radial-gradient(3px 3px at 82% 18%, #ffd700, transparent),
+        radial-gradient(2px 2px at 25% 75%, #ffe680, transparent),
+        radial-gradient(3px 3px at 78% 72%, #fff4b8, transparent),
+        radial-gradient(2px 2px at 50% 12%, #ffd700, transparent),
+        radial-gradient(2px 2px at 10% 50%, #ffd700, transparent),
+        radial-gradient(3px 3px at 90% 48%, #ffe680, transparent),
+        radial-gradient(2px 2px at 45% 88%, #fff4b8, transparent);
       pointer-events: none;
       z-index: 0;
+      animation: sparkleTwinkle 3.5s ease-in-out infinite alternate;
     }
 
-    body::before {
-      background: #3b82f6;
-      top: -70px;
-      left: -70px;
-      animation: orbFloat1 9s ease-in-out infinite alternate;
-    }
-
-    body::after {
-      background: #a855f7;
-      bottom: -70px;
-      right: -70px;
-      animation: orbFloat2 11s ease-in-out infinite alternate;
-    }
-
-    /* Keep Login, Game, and Admin above background glow */
+    /* Keep UI elements above background effects */
     h2, #loginScreen, #gameScreen, #adminPanel {
       position: relative;
       z-index: 1;
     }
 
-    /* Login Box Entrance & Glow Animation */
+    /* Royal Golden Title */
+    h2 {
+      background: linear-gradient(180deg, #fff6c2 0%, #ffd700 45%, #c58b00 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* Royal Login Box */
     #loginScreen {
-      animation: loginSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards, boxGlowPulse 4s ease-in-out infinite;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: linear-gradient(160deg, rgba(14, 38, 94, 0.92), rgba(6, 17, 46, 0.95)) !important;
+      border: 2.5px solid #e6b800 !important;
+      border-radius: 18px !important;
+      box-shadow:
+        0 0 25px rgba(255, 215, 0, 0.35),
+        inset 0 0 18px rgba(255, 215, 0, 0.15),
+        0 14px 35px rgba(0, 0, 0, 0.7) !important;
+      animation: royalSlideIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards, goldPulse 3.5s ease-in-out infinite alternate;
     }
 
     #loginScreen input,
-    #loginScreen select,
+    #loginScreen select {
+      background: rgba(5, 15, 42, 0.85) !important;
+      color: #fff !important;
+      border: 1.5px solid rgba(255, 215, 0, 0.6) !important;
+      border-radius: 10px !important;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #loginScreen input:focus,
+    #loginScreen select:focus {
+      border-color: #ffd700 !important;
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.55) !important;
+    }
+
+    /* Luxury Golden Play Button */
     #loginScreen button {
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      background: linear-gradient(180deg, #ffe875 0%, #f5b915 55%, #c98600 100%) !important;
+      color: #2b1700 !important;
+      font-weight: 800 !important;
+      border: 1.5px solid #fff3b0 !important;
+      border-bottom: 4px solid #8a5600 !important;
+      border-radius: 12px !important;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      box-shadow: 0 6px 18px rgba(255, 196, 0, 0.45) !important;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
 
     #loginScreen button:hover {
       transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+      box-shadow: 0 8px 24px rgba(255, 215, 0, 0.65) !important;
     }
 
     #loginScreen button:active {
-      transform: scale(0.96);
+      transform: translateY(1px) scale(0.97);
     }
 
-    /* Game Board Entrance & Neon Aura Animation */
+    /* Royal Golden Ludo Board Frame */
     #board, .board {
-      animation: boardPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards, boardAura 5s ease-in-out infinite alternate;
-      border-radius: 12px;
+      border: 4px solid #e6b800 !important;
+      border-radius: 14px !important;
+      box-shadow:
+        0 0 0 2px #7a5200,
+        0 0 28px rgba(255, 215, 0, 0.45),
+        0 14px 36px rgba(0, 0, 0, 0.75) !important;
+      animation: boardPopIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards, boardGoldGlow 4s ease-in-out infinite alternate;
     }
 
-    @keyframes bgGradientFlow {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
+    /* Animations */
+    @keyframes royalSunburstSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
     }
 
-    @keyframes orbFloat1 {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(50px, 65px) scale(1.25); }
+    @keyframes sparkleTwinkle {
+      0% { opacity: 0.35; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.06); }
     }
 
-    @keyframes orbFloat2 {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(-50px, -60px) scale(1.25); }
+    @keyframes royalSlideIn {
+      from { opacity: 0; transform: translateY(25px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    @keyframes loginSlideUp {
-      from {
-        opacity: 0;
-        transform: translateY(28px) scale(0.96);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    @keyframes boxGlowPulse {
-      0%, 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 15px rgba(59, 130, 246, 0.2); }
-      50% { box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5), 0 0 28px rgba(168, 85, 247, 0.4); }
+    @keyframes goldPulse {
+      from { box-shadow: 0 0 18px rgba(255, 215, 0, 0.3), inset 0 0 14px rgba(255, 215, 0, 0.12), 0 14px 35px rgba(0, 0, 0, 0.7); }
+      to { box-shadow: 0 0 34px rgba(255, 215, 0, 0.6), inset 0 0 22px rgba(255, 215, 0, 0.22), 0 14px 35px rgba(0, 0, 0, 0.75); }
     }
 
     @keyframes boardPopIn {
-      from {
-        opacity: 0;
-        transform: scale(0.92);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-      }
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
     }
 
-    @keyframes boardAura {
-      0% { box-shadow: 0 0 18px rgba(59, 130, 246, 0.35), 0 12px 30px rgba(0, 0, 0, 0.6); }
-      100% { box-shadow: 0 0 28px rgba(168, 85, 247, 0.55), 0 12px 35px rgba(0, 0, 0, 0.65); }
+    @keyframes boardGoldGlow {
+      from { box-shadow: 0 0 0 2px #7a5200, 0 0 20px rgba(255, 215, 0, 0.35), 0 14px 36px rgba(0, 0, 0, 0.75); }
+      to { box-shadow: 0 0 0 2px #a36f00, 0 0 38px rgba(255, 215, 0, 0.68), 0 14px 36px rgba(0, 0, 0, 0.8); }
     }
+
 
   </style>
 </head>

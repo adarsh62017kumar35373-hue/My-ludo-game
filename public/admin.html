@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ludo Admin Dashboard</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 152, 0, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(33, 150, 243, 0.16), transparent 40%),
+        linear-gradient(160deg, #0f172a, #1e293b 55%, #0b1120);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px 40px;
+    }
+
+    /* टॉप हेडर */
+    .header {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
+    }
+    .brand h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+    .brand span {
+      display: block;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* ग्लास कार्ड */
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(30, 41, 59, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    /* लॉगिन बॉक्स */
+    .login-title {
+      text-align: center;
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+    .login-sub {
+      text-align: center;
+      margin: 0 0 18px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+    .input-group {
+      margin-bottom: 12px;
+    }
+    .input-group label {
+      display: block;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: 0.2s;
+    }
+    input:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      margin-top: 8px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.35);
+    }
+    .btn-danger {
+      margin-top: 16px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.3);
+    }
+
+    #loginError {
+      color: #fb7185;
+      font-size: 0.85rem;
+      margin-top: 10px;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* एडमिन डैशबोर्ड */
+    #adminPanel { display: none; }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .section-head h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #fde68a;
+      letter-spacing: 0.3px;
+    }
+    .turn-pill {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+    }
+
+    /* प्लेयर कंट्रोल कार्ड */
+    .player-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-left: 4px solid #64748b;
+      transition: 0.2s;
+    }
+    .player-card.active-turn {
+      border-color: rgba(34, 197, 94, 0.6);
+      border-left-color: #22c55e;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.16);
+    }
+    .player-card.red    { border-left-color: #ef5350; }
+    .player-card.green  { border-left-color: #4caf50; }
+    .player-card.yellow { border-left-color: #ffca28; }
+    .player-card.blue   { border-left-color: #2196f3; }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .dot-red    { background: #ef5350; box-shadow: 0 0 8px #ef5350; }
+    .dot-green  { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+    .dot-yellow { background: #ffca28; box-shadow: 0 0 8px #ffca28; }
+    .dot-blue   { background: #2196f3; box-shadow: 0 0 8px #2196f3; }
+
+    .status-tag {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+
+    /* डाइस बटन ग्रिड */
+    .dice-btns {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .dice-btns button {
+      padding: 8px 0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(51, 65, 85, 0.85);
+      color: #e2e8f0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .dice-btns button:active {
+      transform: scale(0.92);
+    }
+    .dice-btns button.selected {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border-color: #fde68a;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      padding: 18px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- टॉप हेडर -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">🎲</div>
+      <div>
+        <h2>Ludo Admin</h2>
+        <span>Live Control Dashboard</span>
+      </div>
+    </div>
+    <div class="live-badge">
+      <span class="live-dot"></span> LIVE
+    </div>
+  </div>
+
+  <!-- एडमिन लॉगिन कार्ड -->
+  <div id="loginBox" class="card">
+    <h3 class="login-title">Admin Sign In</h3>
+    <p class="login-sub">गेम कंट्रोल करने के लिए अपनी Admin ID और Password डालें</p>
+    <div class="input-group">
+      <label for="adminId">Admin ID</label>
+      <input type="text" id="adminId" placeholder="Enter Admin ID">
+    </div>
+    <div class="input-group">
+      <label for="adminPass">Password</label>
+      <input type="password" id="adminPass" placeholder="Enter Password">
+    </div>
+    <button class="btn btn-primary" onclick="adminLogin()">LOGIN TO DASHBOARD</button>
+    <div id="loginError"></div>
+  </div>
+
+  <!-- एडमिन कंट्रोल पैनल -->
+  <div id="adminPanel" class="card">
+    <div class="section-head">
+      <h3>⚙️ Next Dice Control</h3>
+      <span id="turnPill" class="turn-pill">Waiting...</span>
+    </div>
+    <div id="adminControls" class="empty-state">Waiting for players to join...</div>
+    <button class="btn btn-danger" onclick="resetGame()">🔄 Reset Game</button>
+  </div>
+
+<script>
+  const socket = io();
+  let currentState = null;
+  let forcedDice = {};
+
+  function adminLogin() {
+    socket.emit('login', {
+      role: 'admin',
+      name: 'Admin',
+      adminId: document.getElementById('adminId').value,
+      adminPass: document.getElementById('adminPass').value
+    });
+  }
+
+  socket.on('loginError', (msg) => {
+    document.getElementById('loginError').innerText = msg;
+  });
+
+  socket.on('loginSuccess', (data) => {
+    if (data.isAdmin) {
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+    }
+  });
+
+  socket.on('adminForcedState', (state) => {
+    forcedDice = state || {};
+    renderAdminPanel();
+  });
+
+  socket.on('gameState', (state) => {
+    currentState = state;
+    renderAdminPanel();
+  });
+
+  function renderAdminPanel() {
+    if (!currentState || !currentState.players) return;
+    const container = document.getElementById('adminControls');
+    const turnPill = document.getElementById('turnPill');
+
+    const activePlayers = currentState.players.filter(p => p !== null);
+    if (activePlayers.length === 0) {
+      container.innerHTML = '<div class="empty-state">Waiting for players to join...</div>';
+      turnPill.innerText = 'No Players';
+      return;
+    }
+
+    const turnPlayer = currentState.players[currentState.turn];
+    if (currentState.winner) {
+      turnPill.innerText = `🏆 ${currentState.winner}`;
+    } else if (currentState.started && turnPlayer) {
+      turnPill.innerText = `Turn: ${turnPlayer.name}`;
+    } else {
+      turnPill.innerText = `${activePlayers.length} Ready`;
+    }
+
+    container.innerHTML = '';
+    currentState.players.forEach((p, idx) => {
+      if (!p) return;
+      const isTurn = currentState.started && !currentState.winner && currentState.turn === idx;
+      const card = document.createElement('div');
+      card.className = `player-card ${p.color || ''} ${isTurn ? 'active-turn' : ''}`;
+
+      let btns = `<button class="${!forcedDice[idx] ? 'selected' : ''}" onclick="setForce(${idx}, null)">Auto</button>`;
+      for (let v = 1; v <= 6; v++) {
+        btns += `<button class="${forcedDice[idx] === v ? 'selected' : ''}" onclick="setForce(${idx}, ${v})">${v}</button>`;
+      }
+
+      card.innerHTML = `
+        <div class="player-top">
+          <div class="player-info">
+            <span class="color-dot dot-${p.color || 'red'}"></span>
+            <span>${p.name}</span>
+          </div>
+          ${isTurn ? '<span class="status-tag">ACTIVE TURN</span>' : ''}
+        </div>
+        <div class="dice-btns">${btns}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function setForce(targetIndex, value) {
+    socket.emit('setForcedDice', { targetIndex, value });
+  }
+
+  function resetGame() {
+    socket.emit('resetGame');
+  }
+</script>
+</body>
+</html>

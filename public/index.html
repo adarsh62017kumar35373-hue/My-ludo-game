@@ -356,6 +356,34 @@
       from { opacity: 0; transform: scale(0.94) translateY(20px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
+    /* लॉग-इन पेज के नीचे लूडो लोगो */
+    .login-logo {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(0, 243, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .login-logo svg {
+      width: 54px;
+      height: 54px;
+      filter: drop-shadow(0 0 10px rgba(0, 243, 255, 0.55));
+      animation: logoFloat 3s ease-in-out infinite alternate;
+    }
+    .login-logo span {
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      color: rgba(255, 255, 255, 0.7);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    @keyframes logoFloat {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
   </style>
 </head>
 <body>

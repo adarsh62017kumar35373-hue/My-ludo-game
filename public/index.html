@@ -326,14 +326,16 @@
     document.getElementById('adminFields').style.display = r === 'admin' ? 'block' : 'none';
   }
 
-  function login() {
+    function login() {
     socket.emit('login', {
-      role,
+      role: currentRole,
       name: document.getElementById('playerName').value,
+      preferredColor: document.getElementById('playerColor').value,
       adminId: document.getElementById('adminId').value,
       adminPass: document.getElementById('adminPass').value
     });
   }
+
 
   socket.on('loginError', (msg) => {
     document.getElementById('loginError').innerText = msg;

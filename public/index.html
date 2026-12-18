@@ -679,6 +679,50 @@
 
     if (isAdmin) renderAdminPanel();
   }
+    // ---- ऑटो-मूव: अगर सिर्फ़ 1 ही गोटी चलने लायक हो ----
+    if (currentState.started && !currentState.winner && currentState.turn === myIndex && currentState.hasRolled && !isAnimatingMove) {
+      const me = currentState.players[myIndex];
+      if (me) {
+        const movableIndices = [];
+        me.tokens.forEach((pos, tIdx) => {
+          if ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56)) {
+            movableIndices.push(tIdx);
+          }
+        });
+        if (movableIndices.length === 1) {
+          clearTimeout(autoMoveTimer);
+          autoMoveTimer = setTimeout(() => {
+            socket.emit('moveToken', movableIndices[0]);
+          }, 450);
+        }
+      }
+    }
+
+    // ---- पिछली पोजीशन से तुलना करके स्टेप-बाय-स्टेप आवाज़ और एनीमेशन ----
+    if (prevPositions && currentState.players) {
+      let movedInfo = null;
+      let captured = false;
+
+      currentState.players.forEach((p, pIdx) => {
+        if (!p || !prevPositions[pIdx]) return;
+        p.tokens.forEach((pos, tIdx) => {
+          const oldPos = prevPositions[pIdx][tIdx];
+          if (oldPos !== undefined && oldPos !== -1 && pos > oldPos && pos <= 56) {
+            movedInfo = { pIdx, tIdx, fromPos: oldPos, toPos: pos, color: p.color };
+          }
+          if (oldPos !== undefined && oldPos >= 0 && pos === -1) {
+            captured = true;
+          }
+        });
+      });
+
+      if (movedInfo) {
+        animateStepByStep(movedInfo.pIdx, movedInfo.tIdx, movedInfo.fromPos, movedInfo.toPos, movedInfo.color, captured);
+      } else if (captured) {
+        soundCapture();
+      }
+    }
+    prevPositions = currentState.players.map(p => p ? [...p.tokens] : null);
 
   function renderAdminPanel() {
     if (!currentState) return;

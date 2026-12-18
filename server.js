@@ -86,7 +86,7 @@ io.on('connection', (socket) => {
       return;
     } else {
       if (!displayName) {
-        return socket.emit('loginError', 'कृपया अपना नाम लिखें!');
+        return socket.emit('loginError', 'please enter your name first');
       }
     }
 
@@ -103,7 +103,7 @@ io.on('connection', (socket) => {
       slotIndex = game.players.findIndex(p => p === null);
     }
     if (slotIndex === -1) {
-      return socket.emit('loginError', 'गेम फुल है (4 प्लेयर्स पहले से जुड़े हैं)!');
+      return socket.emit('loginError', 'Game is full already');
     }
 
 
@@ -126,7 +126,7 @@ io.on('connection', (socket) => {
   socket.on('startGame', () => {
     const activeCount = game.players.filter(p => p !== null).length;
     if (activeCount < 2) {
-      return socket.emit('message', 'गेम शुरू करने के लिए कम से कम 2 प्लेयर चाहिए।');
+      return socket.emit('message', '2 players are required to start the game');
     }
     game.started = true;
     game.winner = null;
@@ -134,7 +134,7 @@ io.on('connection', (socket) => {
     game.diceValue = null;
     game.hasRolled = false;
     io.emit('gameState', getPublicState());
-    io.emit('message', 'गेम शुरू हो गया!');
+    io.emit('message', 'GAME STARTED!');
   });
 
   // एडमिन द्वारा किसी प्लेयर का अगला डाइस नंबर सेट करना

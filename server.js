@@ -149,10 +149,8 @@ io.on('connection', (socket) => {
       roll = game.forcedDice[pIdx];
       delete game.forcedDice[pIdx]; // इस्तेमाल के बाद रीसेट
       // एडमिन को अपडेट भेजें
-      const adminPlayer = game.players.find(p => p && p.isAdmin);
-      if (adminPlayer) {
-        io.to(adminPlayer.id).emit('adminForcedState', game.forcedDice);
-      }
+            io.to('admins').emit('adminForcedState', game.forcedDice);
+
     } else {
       roll = Math.floor(Math.random() * 6) + 1;
     }

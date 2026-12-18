@@ -6,7 +6,7 @@
   <title>online ludo game</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body {
       margin: 0;
       background: radial-gradient(circle at top, #283048, #141726);
@@ -15,7 +15,7 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 12px;
+      padding: 12px 12px 90px 12px; /* नीचे ऐड बैनर के लिए सुरक्षित जगह */
     }
     h2 { margin: 6px 0 12px; font-size: 1.5rem; letter-spacing: 0.5px; text-shadow: 0 2px 6px rgba(0,0,0,0.4); }
 
@@ -47,12 +47,7 @@
 
     /* गेम स्क्रीन */
     #gameScreen { display: none; width: 100%; max-width: 420px; flex-direction: column; align-items: center; }
-    #statusBar {
-      width: 100%; background: rgba(44, 44, 68, 0.95); padding: 10px 14px;
-      border-radius: 12px; text-align: center; margin-bottom: 8px; font-size: 0.95rem;
-      font-weight: 600; border: 1px solid rgba(255,255,255,0.08);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    }
+    #statusBar { display: none; }
     #msgBox { color: #ffd54f; font-size: 0.85rem; min-height: 20px; margin-bottom: 6px; text-align: center; }
 
     /* लूडो बोर्ड (15x15 सुरक्षित लेआउट) */
@@ -68,7 +63,6 @@
       overflow: visible;
       margin-top: 38px;
       margin-bottom: 30px;
-
       box-shadow: 0 12px 35px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,0,0,0.1);
       position: relative;
     }
@@ -78,13 +72,11 @@
       position: relative; font-size: 10px;
     }
 
-    /* थोड़े सॉफ्ट और मॉडर्न रंग */
     .red-bg { background: #ef5350; }
     .green-bg { background: #4caf50; }
     .yellow-bg { background: #ffca28; }
     .blue-bg { background: #2196f3; }
 
-    /* सेफ़ स्पॉट पर स्टार आइकन */
     .safe::after {
       content: '★';
       color: rgba(0,0,0,0.35);
@@ -93,13 +85,12 @@
       pointer-events: none;
     }
 
-    /* बीच के होम सेंटर के 9 सेल को साफ़ दिखाना */
     .home-center {
       background: radial-gradient(circle, #ffffff 10%, #e0e0e0 100%);
       border-color: rgba(0,0,0,0.05);
     }
 
-    /* 3D लुक वाली गोटियाँ (Tokens) */
+    /* 3D लुक वाली गोटियाँ */
     .token {
       width: 80%; height: 80%; border-radius: 50%;
       border: 2px solid #fff;
@@ -122,18 +113,50 @@
       to { transform: scale(1.28); }
     }
 
-    /* कंट्रोल्स और 3D पासा */
-    #controls { width: 100%; display: flex; gap: 12px; margin-top: 12px; align-items: center; justify-content: space-between; }
-    #diceDisplay {
-      width: 58px; height: 58px;
-      background: linear-gradient(145deg, #ffffff, #e0e0e0);
-      color: #111; border-radius: 14px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.9rem; font-weight: bold;
-      box-shadow: 0 6px 14px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(0,0,0,0.15);
+    /* कंट्रोल्स और बीच वाला घूमने वाला 3D पासा */
+    #controls {
+      width: 100%;
+      display: flex;
+      margin-top: 14px;
+      align-items: center;
+      justify-content: center;
     }
-    #rollBtn { flex: 1; margin: 0; background: linear-gradient(135deg, #ffb300, #ff6f00); color: #000; font-size: 1.05rem; }
-    #startBtn { background: linear-gradient(135deg, #2196f3, #1565c0); margin-top: 10px; }
+    #diceDisplay {
+      width: 66px; height: 66px;
+      background: linear-gradient(145deg, #ffffff, #e0e0e0);
+      color: #111; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.1rem; font-weight: bold;
+      box-shadow: 0 0 16px rgba(255, 213, 79, 0.85), 0 6px 14px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(0,0,0,0.15);
+      border: 2px solid #ffd54f;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      user-select: none;
+    }
+    #diceDisplay.disabled-dice {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      border-color: transparent;
+    }
+    #diceDisplay.rolling {
+      animation: spinDice 0.45s ease-in-out infinite;
+    }
+    @keyframes spinDice {
+      0%   { transform: rotate(0deg) scale(1); }
+      50%  { transform: rotate(180deg) scale(1.18); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    @keyframes boardShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake-effect {
+      animation: boardShake 0.4s ease;
+    }
+
+    #startBtn { background: linear-gradient(135deg, #2196f3, #1565c0); margin-top: 14px; }
 
     /* एडमिन पैनल */
     #adminPanel {
@@ -146,7 +169,7 @@
     .dice-btns button { padding: 4px 8px; margin: 0 1px; border: none; border-radius: 5px; background: #444; color: #fff; cursor: pointer; }
     .dice-btns button.selected { background: #ff9800; color: #000; font-weight: bold; }
 
-        /* असली लूडो जैसा बड़ा सेंटर तिकोना (Home Center) */
+    /* होम सेंटर */
     .home-overlay {
       position: absolute;
       top: 40%; left: 40%;
@@ -164,22 +187,26 @@
       z-index: 2;
     }
 
-    /* चारों कोनों के अंदर का सफ़ेद बेस बॉक्स */
     .base-inner {
       background: #ffffff !important;
       border-radius: 6px;
       border: none !important;
       box-shadow: inset 0 0 6px rgba(0,0,0,0.12);
     }
-        .player-label {
+
+    /* खिलाड़ी के नाम और छोटा डाइस बॉक्स */
+    .player-label {
       position: absolute;
       width: 40%;
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px;
+      gap: 4px;
       font-size: 11px;
       font-weight: bold;
       color: #222;
       background: rgba(255, 255, 255, 0.92);
-      padding: 2px 4px;
       border-radius: 6px;
       box-shadow: 0 2px 4px rgba(0,0,0,0.2);
       pointer-events: none;
@@ -188,25 +215,10 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-        .label-red    { top: -32px; left: 0%; }
-    .label-green  { top: -32px; left: 60%; }
-    .label-blue   { bottom: -32px; left: 0%; }
-    .label-yellow { bottom: -32px; left: 60%; }
-
-        .player-label.active-turn {
-      background: #22c55e; /* चमकदार हरा रंग */
-      color: #ffffff;      /* सफ़ेद टेक्स्ट */
+    .player-label.active-turn {
+      background: #22c55e;
+      color: #ffffff;
       box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
-    }
-        #statusBar { display: none; }
-    
-        /* हर खिलाड़ी के नाम के पास अपना छोटा डाइस बॉक्स */
-    .player-label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 3px 6px;
-      gap: 4px;
     }
     .mini-dice {
       width: 24px;
@@ -234,35 +246,6 @@
       from { transform: scale(1); }
       to { transform: scale(1.12); }
     }
-    #diceDisplay {
-      cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
-      user-select: none;
-    }
-    #diceDisplay.disabled-dice {
-      opacity: 0.45;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-    #diceDisplay.rolling {
-      animation: spinDice 0.45s ease-in-out infinite;
-    }
-    @keyframes spinDice {
-      0%   { transform: rotate(0deg) scale(1); }
-      50%  { transform: rotate(180deg) scale(1.18); }
-      100% { transform: rotate(360deg) scale(1); }
-    }
-    @keyframes boardShake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .shake-effect {
-      animation: boardShake 0.4s ease;
-    }
-
-
-
   </style>
 </head>
 <body>
@@ -271,7 +254,7 @@
 
   <!-- लॉग इन बॉक्स -->
   <div id="loginBox">
-        <div class="tabs" style="display: none;">
+    <div class="tabs" style="display: none;">
       <button class="tab active" onclick="setRole('player')">Player</button>
       <button class="tab" onclick="setRole('admin')">Admin</button>
     </div>
@@ -297,7 +280,7 @@
     <div id="msgBox"></div>
     <div id="board"></div>
 
-        <div id="controls" style="justify-content: center;">
+    <div id="controls">
       <div id="diceDisplay" onclick="triggerDiceRoll()">🎲</div>
     </div>
 
@@ -322,7 +305,6 @@
   const START_OFFSET = [0, 13, 26, 39];
   const SAFE_SPOTS = [0, 8, 13, 21, 26, 34, 39, 47];
 
-  // 52 बाहरी खानों के (row, col)
   const TRACK = [
     [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
     [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
@@ -330,7 +312,6 @@
     [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
   ];
 
-  // होम स्ट्रेच (51 से 55)
   const HOME_PATH = [
     [[7,1],[7,2],[7,3],[7,4],[7,5]],
     [[1,7],[2,7],[3,7],[4,7],[5,7]],
@@ -338,7 +319,6 @@
     [[13,7],[12,7],[11,7],[10,7],[9,7]]
   ];
 
-  // बेस पोजीशन (-1)
   const BASES = [
     [[1,1],[1,4],[4,1],[4,4]],
     [[1,10],[1,13],[4,10],[4,13]],
@@ -374,8 +354,7 @@
     if (isAdmin) document.getElementById('adminPanel').style.display = 'block';
     buildBoard();
 
-    // बोर्ड को खिलाड़ी के रंग के हिसाब से घुमाना
-    const boardEl = document.getElementById('board') || document.querySelector('.board') || document.querySelector('canvas');
+    const boardEl = document.getElementById('board');
     if (boardEl && data.playerIndex !== undefined) {
       const rotations = [270, 180, 90, 0];
       const angle = rotations[data.playerIndex] || 0;
@@ -531,7 +510,7 @@
     return TRACK[(START_OFFSET[pIdx] + pos) % 52];
   }
 
-  // ---------- साउंड सिस्टम (बिना किसी MP3 फ़ाइल के) ----------
+  // ---------- साउंड सिस्टम ----------
   let audioCtx = null;
   function getAudioCtx() {
     if (!audioCtx) {
@@ -593,6 +572,33 @@
   let isAnimatingMove = false;
   let autoMoveTimer = null;
 
+  function drawTokens(skipInfo) {
+    document.querySelectorAll('.token:not(.anim-token)').forEach(el => el.remove());
+    if (!currentState || !currentState.players) return;
+
+    currentState.players.forEach((p, pIdx) => {
+      if (!p) return;
+      p.tokens.forEach((pos, tIdx) => {
+        if (skipInfo && skipInfo.pIdx === pIdx && skipInfo.tIdx === tIdx) return;
+        const [r, c] = getCoords(pIdx, tIdx, pos);
+        const cell = document.getElementById(`cell-${r}-${c}`);
+        if (!cell) return;
+
+        const tok = document.createElement('div');
+        tok.className = `token ${p.color}`;
+
+        const canMove = currentState.started && !currentState.winner && currentState.turn === myIndex && pIdx === myIndex && currentState.hasRolled &&
+          ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56));
+
+        if (canMove) {
+          tok.classList.add('movable');
+          tok.onclick = () => socket.emit('moveToken', tIdx);
+        }
+        cell.appendChild(tok);
+      });
+    });
+  }
+
   function animateStepByStep(pIdx, tIdx, fromPos, toPos, color, isCapture, onDone) {
     isAnimatingMove = true;
     let cur = fromPos;
@@ -623,6 +629,7 @@
             soundCapture();
           }
           isAnimatingMove = false;
+          drawTokens(null);
           if (onDone) onDone();
         }, 120);
       }
@@ -632,7 +639,7 @@
 
   function renderGame() {
     if (!currentState) return;
-    document.querySelectorAll('.token').forEach(el => el.remove());
+    clearTimeout(autoMoveTimer);
 
     const activePlayers = currentState.players.filter(p => p !== null);
     const turnPlayer = currentState.players[currentState.turn];
@@ -646,57 +653,15 @@
     }
 
     document.getElementById('startBtn').style.display = currentState.started ? 'none' : 'block';
-    document.getElementById('diceDisplay').innerText = currentState.diceValue || '-';
+    document.getElementById('diceDisplay').innerText = currentState.diceValue || '🎲';
     const canRoll = currentState.started && !currentState.winner && currentState.turn === myIndex && !currentState.hasRolled;
     document.getElementById('diceDisplay').classList.toggle('disabled-dice', !canRoll);
 
-    currentState.players.forEach((p, pIdx) => {
-      if (!p) return;
-      p.tokens.forEach((pos, tIdx) => {
-        const [r, c] = getCoords(pIdx, tIdx, pos);
-        const cell = document.getElementById(`cell-${r}-${c}`);
-        if (!cell) return;
+    // पिछली पोजीशन से तुलना (स्टेप-बाय-स्टेप एनीमेशन के लिए)
+    let movedInfo = null;
+    let captured = false;
 
-        const tok = document.createElement('div');
-        tok.className = `token ${p.color}`;
-
-        const canMove = currentState.started && !currentState.winner && currentState.turn === myIndex && pIdx === myIndex && currentState.hasRolled &&
-          ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56));
-
-        if (canMove) {
-          tok.classList.add('movable');
-          tok.onclick = () => socket.emit('moveToken', tIdx);
-        }
-        cell.appendChild(tok);
-      });
-    });
-
-    if (isAdmin) renderAdminPanel();
-
-    // ---- ऑटो-मूव: अगर सिर्फ़ 1 ही गोटी चलने लायक हो ----
-    if (currentState.started && !currentState.winner && currentState.turn === myIndex && currentState.hasRolled && !isAnimatingMove) {
-      const me = currentState.players[myIndex];
-      if (me) {
-        const movableIndices = [];
-        me.tokens.forEach((pos, tIdx) => {
-          if ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56)) {
-            movableIndices.push(tIdx);
-          }
-        });
-        if (movableIndices.length === 1) {
-          clearTimeout(autoMoveTimer);
-          autoMoveTimer = setTimeout(() => {
-            socket.emit('moveToken', movableIndices[0]);
-          }, 450);
-        }
-      }
-    }
-
-    // ---- पिछली पोजीशन से तुलना करके स्टेप-बाय-स्टेप आवाज़ और एनीमेशन ----
     if (prevPositions && currentState.players) {
-      let movedInfo = null;
-      let captured = false;
-
       currentState.players.forEach((p, pIdx) => {
         if (!p || !prevPositions[pIdx]) return;
         p.tokens.forEach((pos, tIdx) => {
@@ -709,14 +674,37 @@
           }
         });
       });
+    }
 
-      if (movedInfo) {
-        animateStepByStep(movedInfo.pIdx, movedInfo.tIdx, movedInfo.fromPos, movedInfo.toPos, movedInfo.color, captured);
-      } else if (captured) {
-        soundCapture();
+    drawTokens(movedInfo);
+
+    if (movedInfo) {
+      animateStepByStep(movedInfo.pIdx, movedInfo.tIdx, movedInfo.fromPos, movedInfo.toPos, movedInfo.color, captured);
+    } else if (captured) {
+      soundCapture();
+    }
+
+    prevPositions = currentState.players.map(p => p ? [...p.tokens] : null);
+
+    if (isAdmin) renderAdminPanel();
+
+    // ऑटो-मूव: अगर सिर्फ़ 1 ही गोटी चलने लायक हो
+    if (currentState.started && !currentState.winner && currentState.turn === myIndex && currentState.hasRolled && !isAnimatingMove) {
+      const me = currentState.players[myIndex];
+      if (me) {
+        const movableIndices = [];
+        me.tokens.forEach((pos, tIdx) => {
+          if ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56)) {
+            movableIndices.push(tIdx);
+          }
+        });
+        if (movableIndices.length === 1) {
+          autoMoveTimer = setTimeout(() => {
+            socket.emit('moveToken', movableIndices[0]);
+          }, 450);
+        }
       }
     }
-    prevPositions = currentState.players.map(p => p ? [...p.tokens] : null);
   }
 
   function renderAdminPanel() {
@@ -742,4 +730,3 @@
 </script>
 </body>
 </html>
-

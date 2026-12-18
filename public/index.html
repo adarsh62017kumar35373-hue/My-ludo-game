@@ -424,6 +424,9 @@
         if (isTurn && idx === myIndex && !state.hasRolled && state.started && !state.winner) {
           diceBox.onclick = () => rollDice();
         }
+
+            lbl.appendChild(diceBox);
+
                 // बोर्ड घूमने के हिसाब से हर खिलाड़ी के नाम और डाइस बॉक्स को सही कोने में सीधा सेट करना
         const baseIdx = (typeof myIndex !== 'undefined' && myIndex >= 0) ? myIndex : 3;
         // 0=red, 1=green, 2=yellow, 3=blue -> किस कोने पर कौन दिखेगा
@@ -451,7 +454,7 @@
           return;
         }
 
-        lbl.appendChild(diceBox);
+        
         board.appendChild(lbl);
       });
     }

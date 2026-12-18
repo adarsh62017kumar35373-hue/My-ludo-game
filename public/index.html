@@ -424,11 +424,32 @@
         if (isTurn && idx === myIndex && !state.hasRolled && state.started && !state.winner) {
           diceBox.onclick = () => rollDice();
         }
-        // बोर्ड घूमने पर भी नाम और डाइस बॉक्स को सीधा रखने के लिए
-        const rotations = [270, 180, 90, 0];
-        const boardAngle = (typeof myIndex !== 'undefined' && myIndex >= 0) ? (rotations[myIndex] || 0) : 0;
-        lbl.style.transform = `rotate(${-boardAngle}deg)`;
+                // बोर्ड घूमने के हिसाब से हर खिलाड़ी के नाम और डाइस बॉक्स को सही कोने में सीधा सेट करना
+        const baseIdx = (typeof myIndex !== 'undefined' && myIndex >= 0) ? myIndex : 3;
+        // 0=red, 1=green, 2=yellow, 3=blue -> किस कोने पर कौन दिखेगा
+        const screenSlot = (idx - baseIdx + 4) % 4; // 0=नीचे-बाएँ (आप), 1=ऊपर-बाएँ, 2=ऊपर-दाएँ, 3=नीचे-दाएँ
+        lbl.style.position = 'absolute';
+        lbl.style.transform = `rotate(${-( [270, 180, 90, 0][baseIdx] )}deg)`;
+        lbl.style.top = 'auto';
+        lbl.style.bottom = 'auto';
+        lbl.style.left = 'auto';
+        lbl.style.right = 'auto';
 
+        // स्क्रीन के हिसाब से 4 कोनों की सही लोकेशन
+        const cornerStyles = [
+          { bottom: '-42px', left: '0px' },   // नीचे-बाएँ (आपका रंग)
+          { top: '-42px', left: '0px' },      // ऊपर-बाएँ
+          { top: '-42px', right: '0px' },     // ऊपर-दाएँ
+          { bottom: '-42px', right: '0px' }   // नीचे-दाएँ
+        ];
+        // बोर्ड घूमने पर CSS के top/bottom/left/right भी घूम जाते हैं, इसलिए उन्हें board के बाहर रखना सबसे साफ़ है
+        if (board.parentElement) {
+          board.parentElement.style.position = 'relative';
+          Object.assign(lbl.style, cornerStyles[screenSlot]);
+          lbl.style.transform = 'none';
+          board.parentElement.appendChild(lbl);
+          return;
+        }
 
         lbl.appendChild(diceBox);
         board.appendChild(lbl);

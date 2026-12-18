@@ -425,40 +425,40 @@
           diceBox.onclick = () => rollDice();
         }
 
-            lbl.appendChild(diceBox);
+                    lbl.appendChild(diceBox);
 
-                // बोर्ड घूमने के हिसाब से हर खिलाड़ी के नाम और डाइस बॉक्स को सही कोने में सीधा सेट करना
+        // बोर्ड के ठीक ऊपर और नीचे नाम चिपकाने के लिए एक अलग डिब्बा (wrapper)
+        let wrapper = document.getElementById('boardWrapper');
+        if (!wrapper) {
+          wrapper = document.createElement('div');
+          wrapper.id = 'boardWrapper';
+          wrapper.style.position = 'relative';
+          wrapper.style.display = 'inline-block';
+          wrapper.style.margin = '48px auto';
+          board.parentNode.insertBefore(wrapper, board);
+          wrapper.appendChild(board);
+        }
+
+        // नाम और डाइस बॉक्स को ठीक बोर्ड के 4 कोनों पर सेट करना
         const baseIdx = (typeof myIndex !== 'undefined' && myIndex >= 0) ? myIndex : 3;
-        // 0=red, 1=green, 2=yellow, 3=blue -> किस कोने पर कौन दिखेगा
-        const screenSlot = (idx - baseIdx + 4) % 4; // 0=नीचे-बाएँ (आप), 1=ऊपर-बाएँ, 2=ऊपर-दाएँ, 3=नीचे-दाएँ
+        const screenSlot = (idx - baseIdx + 4) % 4;
+        const cornerStyles = [
+          { bottom: '-44px', left: '0px' },
+          { top: '-44px', left: '0px' },
+          { top: '-44px', right: '0px' },
+          { bottom: '-44px', right: '0px' }
+        ];
+
         lbl.style.position = 'absolute';
-        lbl.style.transform = `rotate(${-( [270, 180, 90, 0][baseIdx] )}deg)`;
         lbl.style.top = 'auto';
         lbl.style.bottom = 'auto';
         lbl.style.left = 'auto';
         lbl.style.right = 'auto';
-
-        // स्क्रीन के हिसाब से 4 कोनों की सही लोकेशन
-        const cornerStyles = [
-          { bottom: '-42px', left: '0px' },   // नीचे-बाएँ (आपका रंग)
-          { top: '-42px', left: '0px' },      // ऊपर-बाएँ
-          { top: '-42px', right: '0px' },     // ऊपर-दाएँ
-          { bottom: '-42px', right: '0px' }   // नीचे-दाएँ
-        ];
-        // बोर्ड घूमने पर CSS के top/bottom/left/right भी घूम जाते हैं, इसलिए उन्हें board के बाहर रखना सबसे साफ़ है
-        if (board.parentElement) {
-          board.parentElement.style.position = 'relative';
-          Object.assign(lbl.style, cornerStyles[screenSlot]);
-          lbl.style.transform = 'none';
-          board.parentElement.appendChild(lbl);
-          return;
-        }
-
-        
-        board.appendChild(lbl);
+        lbl.style.transform = 'none';
+        Object.assign(lbl.style, cornerStyles[screenSlot]);
+        wrapper.appendChild(lbl);
       });
-    }
-  });
+
 
   function startGame() { socket.emit('startGame'); }
   function rollDice() { socket.emit('rollDice'); }

@@ -709,7 +709,8 @@
     if (!currentState || !currentState.started || currentState.winner || currentState.turn !== myIndex || currentState.hasRolled) {
       return;
     }
-    soundDice();
+        requestAnimationFrame(() => soundDice());
+
     if (diceEl) diceEl.classList.add('rolling');
     socket.emit('rollDice');
     setTimeout(() => {
@@ -749,7 +750,7 @@
     });
   }
 
-  function animateStepByStep(pIdx, tIdx, fromPos, toPos, color, isCapture, onDone) {
+      function animateStepByStep(pIdx, tIdx, fromPos, toPos, color, isCapture, onDone) {
     isAnimatingMove = true;
     let cur = fromPos;
     const step = () => {
@@ -764,28 +765,39 @@
         tok.style.transform = 'scale(1.2)';
         cell.appendChild(tok);
       }
-      soundStep();
+
+      // गोटी स्क्रीन पर दिखने के ठीक साथ साउंड बजेगा
+      requestAnimationFrame(() => {
+              requestAnimationFrame(() => soundStep());
+
+      });
 
       if (cur < toPos) {
         setTimeout(step, 180);
       } else {
         setTimeout(() => {
           document.querySelectorAll('.anim-token').forEach(e => e.remove());
-          const globalPos = (START_OFFSET[pIdx] + toPos) % 52;
-          if (toPos < 51 && SAFE_SPOTS.includes(globalPos)) {
-            soundSafe();
-          }
-          if (isCapture) {
-            soundCapture();
-          }
           isAnimatingMove = false;
           drawTokens(null);
+
+          requestAnimationFrame(() => {
+            const globalPos = (START_OFFSET[pIdx] + toPos) % 52;
+            if (toPos < 51 && SAFE_SPOTS.includes(globalPos)) {
+              soundSafe();
+            }
+            if (isCapture) {
+              soundCapture();
+            }
+          });
+
           if (onDone) onDone();
         }, 120);
       }
     };
     step();
   }
+
+
 
   function renderGame() {
     if (!currentState) return;

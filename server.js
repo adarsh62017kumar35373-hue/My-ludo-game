@@ -228,7 +228,7 @@ io.on('connection', (socket) => {
                 if (otherGlobal === globalPos) {
                   other.tokens[oTokenIdx] = -1; // गोटी कट गई!
                   bonusTurn = true;
-                  io.emit('message', `${player.name} ने ${other.name} की गोटी काट दी!`);
+                 
                 }
               }
             });

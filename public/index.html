@@ -352,21 +352,21 @@
     document.getElementById('adminFields').style.display = r === 'admin' ? 'block' : 'none';
   }
 
-    function login() {
+  function login() {
     socket.emit('login', {
-      role: role,   name:document.getElementById('playerName').value,
+      role: role,
+      name: document.getElementById('playerName').value,
       preferredColor: document.getElementById('playerColor').value,
       adminId: document.getElementById('adminId').value,
       adminPass: document.getElementById('adminPass').value
     });
   }
 
-
   socket.on('loginError', (msg) => {
     document.getElementById('loginError').innerText = msg;
   });
 
-    socket.on('loginSuccess', (data) => {
+  socket.on('loginSuccess', (data) => {
     myIndex = data.playerIndex;
     isAdmin = data.isAdmin;
     document.getElementById('loginBox').style.display = 'none';
@@ -384,8 +384,7 @@
     }
   });
 
-
-    socket.on('message', (msg) => {
+  socket.on('message', (msg) => {
     const msgBox = document.getElementById('msgBox');
     if (msg.includes('गेम शुरू हो गया')) {
       msgBox.innerText = 'Game Started!';
@@ -395,26 +394,23 @@
     }
   });
 
-
   socket.on('adminForcedState', (state) => {
     forcedDice = state;
     renderAdminPanel();
   });
 
-    let lastDiceByPlayer = {}; // हर खिलाड़ी का आखिरी नंबर याद रखने के लिए
+  let lastDiceByPlayer = {};
 
   socket.on('gameState', (state) => {
     currentState = state;
     renderGame();
 
-    // पुराने नाम हटाएँ
     document.querySelectorAll('.player-label').forEach(el => el.remove());
 
     if (state && state.players) {
       const board = document.getElementById('board');
       const colorOrder = ['red', 'green', 'yellow', 'blue'];
 
-      // जिस खिलाड़ी ने अभी-अभी पासा फेंका, उसका नंबर सेव करें
       if (state.diceValue) {
         lastDiceByPlayer[state.turn] = state.diceValue;
       }
@@ -433,27 +429,23 @@
           lbl.classList.add('active-turn');
         }
 
-        // नाम
         const nameSpan = document.createElement('span');
         nameSpan.textContent = p.name || col.toUpperCase();
         nameSpan.style.overflow = 'hidden';
         nameSpan.style.textOverflow = 'ellipsis';
         lbl.appendChild(nameSpan);
 
-        // छोटा डाइस बॉक्स
         const diceBox = document.createElement('div');
         diceBox.className = 'mini-dice';
         const showVal = lastDiceByPlayer[idx] || (isTurn ? (state.diceValue || '🎲') : '-');
         diceBox.textContent = showVal;
 
-        // अपनी बारी में डाइस बॉक्स पर क्लिक करके भी रोल कर सकें
         if (isTurn && idx === myIndex && !state.hasRolled && state.started && !state.winner) {
-          diceBox.onclick = () => rollDice();
+          diceBox.onclick = () => triggerDiceRoll();
         }
 
-                    lbl.appendChild(diceBox);
+        lbl.appendChild(diceBox);
 
-        // बोर्ड के ठीक ऊपर और नीचे नाम चिपकाने के लिए एक अलग डिब्बा (wrapper)
         let wrapper = document.getElementById('boardWrapper');
         if (!wrapper) {
           wrapper = document.createElement('div');
@@ -465,7 +457,6 @@
           wrapper.appendChild(board);
         }
 
-        // नाम और डाइस बॉक्स को ठीक बोर्ड के 4 कोनों पर सेट करना
         const baseIdx = (typeof myIndex !== 'undefined' && myIndex >= 0) ? myIndex : 3;
         const screenSlot = (idx - baseIdx + 4) % 4;
         const cornerStyles = [
@@ -482,17 +473,15 @@
         lbl.style.right = 'auto';
         lbl.style.transform = 'none';
         Object.assign(lbl.style, cornerStyles[screenSlot]);
-             wrapper.appendChild(lbl);
-   });
- }
-});
-
+        wrapper.appendChild(lbl);
+      });
+    }
+  });
 
   function startGame() { socket.emit('startGame'); }
-  function rollDice() { socket.emit('rollDice'); }
   function resetGame() { socket.emit('resetGame'); }
 
-    function buildBoard() {
+  function buildBoard() {
     const board = document.getElementById('board');
     board.innerHTML = '';
     for (let r = 0; r < 15; r++) {
@@ -501,7 +490,6 @@
         cell.className = 'cell';
         cell.id = `cell-${r}-${c}`;
 
-        // चारों कोने (बेस)
         if (r < 6 && c < 6) {
           cell.classList.add('red-bg');
           if (r >= 1 && r <= 4 && c >= 1 && c <= 4) cell.classList.add('base-inner');
@@ -518,13 +506,11 @@
           cell.classList.add('home-center');
         }
 
-        // होम स्ट्रेच (अंदर का रास्ता)
         if (r === 7 && c >= 1 && c <= 5) cell.classList.add('red-bg');
         if (c === 7 && r >= 1 && r <= 5) cell.classList.add('green-bg');
         if (r === 7 && c >= 9 && c <= 13) cell.classList.add('yellow-bg');
         if (c === 7 && r >= 9 && r <= 13) cell.classList.add('blue-bg');
 
-        // सेफ़ स्पॉट (स्टार)
         SAFE_SPOTS.forEach(idx => {
           if (TRACK[idx][0] === r && TRACK[idx][1] === c) cell.classList.add('safe');
         });
@@ -533,12 +519,10 @@
       }
     }
 
-    // बीच में एक ही बड़ा 4-रंग का तिकोना जोड़ना
     const center = document.createElement('div');
     center.className = 'home-overlay';
     board.appendChild(center);
   }
-
 
   function getCoords(pIdx, tIdx, pos) {
     if (pos === -1) return BASES[pIdx][tIdx];
@@ -546,27 +530,37 @@
     if (pos >= 51) return HOME_PATH[pIdx][pos - 51];
     return TRACK[(START_OFFSET[pIdx] + pos) % 52];
   }
+
   // ---------- साउंड सिस्टम (बिना किसी MP3 फ़ाइल के) ----------
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    return audioCtx;
+  }
   function playTone(freq, type, duration, vol = 0.15) {
     try {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.stop(ctx.currentTime + duration);
     } catch (e) {}
   }
 
-  function soundStep()    { playTone(520, 'sine', 0.08, 0.12); }      // एक-एक कदम की आवाज़
-  function soundSafe()    { playTone(880, 'triangle', 0.25, 0.18); }  // स्टार (Safe) पर बैठने की आवाज़
-  function soundCapture() {                                            // गोटी काटने की आवाज़ + वाइब्रेशन
+  function soundStep() { playTone(520, 'sine', 0.08, 0.12); }
+  function soundSafe() { playTone(880, 'triangle', 0.25, 0.18); }
+  function soundCapture() {
     playTone(220, 'sawtooth', 0.18, 0.2);
     setTimeout(() => playTone(120, 'sawtooth', 0.28, 0.22), 100);
     if (navigator.vibrate) navigator.vibrate([100, 50, 150]);
@@ -577,7 +571,7 @@
       w.classList.add('shake-effect');
     }
   }
-  function soundDice()    { playTone(350, 'square', 0.07, 0.08); }    // डाइस घूमने की आवाज़
+  function soundDice() { playTone(350, 'square', 0.07, 0.08); }
 
   // ---------- घूमने वाला डाइस क्लिक ----------
   function triggerDiceRoll() {
@@ -586,15 +580,15 @@
       return;
     }
     soundDice();
-    diceEl.classList.add('rolling');
+    if (diceEl) diceEl.classList.add('rolling');
     socket.emit('rollDice');
     setTimeout(() => {
-      diceEl.classList.remove('rolling');
+      if (diceEl) diceEl.classList.remove('rolling');
     }, 500);
   }
   function rollDice() { triggerDiceRoll(); }
 
-  // ---------- एक-एक कदम चलने (Step-by-step) का एनीमेशन ----------
+  // ---------- एक-एक कदम चलने का एनीमेशन ----------
   let prevPositions = null;
   let isAnimatingMove = false;
   let autoMoveTimer = null;
@@ -653,7 +647,7 @@
 
     document.getElementById('startBtn').style.display = currentState.started ? 'none' : 'block';
     document.getElementById('diceDisplay').innerText = currentState.diceValue || '-';
-        const canRoll = currentState.started && !currentState.winner && currentState.turn === myIndex && !currentState.hasRolled;
+    const canRoll = currentState.started && !currentState.winner && currentState.turn === myIndex && !currentState.hasRolled;
     document.getElementById('diceDisplay').classList.toggle('disabled-dice', !canRoll);
 
     currentState.players.forEach((p, pIdx) => {
@@ -665,7 +659,7 @@
 
         const tok = document.createElement('div');
         tok.className = `token ${p.color}`;
-        
+
         const canMove = currentState.started && !currentState.winner && currentState.turn === myIndex && pIdx === myIndex && currentState.hasRolled &&
           ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56));
 
@@ -678,7 +672,7 @@
     });
 
     if (isAdmin) renderAdminPanel();
-  }
+
     // ---- ऑटो-मूव: अगर सिर्फ़ 1 ही गोटी चलने लायक हो ----
     if (currentState.started && !currentState.winner && currentState.turn === myIndex && currentState.hasRolled && !isAnimatingMove) {
       const me = currentState.players[myIndex];
@@ -723,6 +717,7 @@
       }
     }
     prevPositions = currentState.players.map(p => p ? [...p.tokens] : null);
+  }
 
   function renderAdminPanel() {
     if (!currentState) return;

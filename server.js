@@ -69,7 +69,8 @@ function getValidTokens(player, dice) {
 
 io.on('connection', (socket) => {
   // लॉग इन और गेम जॉइन करना
-  socket.on('login', ({ role, name, adminId, adminPass }) => {
+    socket.on('login', ({ role, name, adminId, adminPass, preferredColor }) => {
+
     let isAdmin = false;
     let displayName = name ? name.trim() : '';
 

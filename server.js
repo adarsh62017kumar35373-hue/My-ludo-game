@@ -73,15 +73,16 @@ io.on('connection', (socket) => {
     let isAdmin = false;
     let displayName = name ? name.trim() : '';
 
-    if (role === 'admin') {
+        if (role === 'admin') {
       if (adminId !== ADMIN_ID || adminPass !== ADMIN_PASS) {
         return socket.emit('loginError', 'गलत Admin ID या Password!');
       }
-      if (game.players.some(p => p && p.isAdmin)) {
-        return socket.emit('loginError', 'Admin पहले से लॉग इन है!');
-      }
-      isAdmin = true;
-      displayName = displayName || 'Admin';
+      socket.isAdmin = true;
+      socket.join('admins'); // एडमिन अलग रूम में रहेगा, 4 खिलाड़ियों की सीट नहीं लेगा
+      socket.emit('loginSuccess', { isAdmin: true });
+      socket.emit('gameState', getPublicState());
+      socket.emit('adminForcedState', game.forcedDice);
+      return;
     } else {
       if (!displayName) {
         return socket.emit('loginError', 'कृपया अपना नाम लिखें!');

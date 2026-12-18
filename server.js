@@ -9,269 +9,281 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-
-app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-});
-
-
-// एडमिन लॉग इन डिटेल्स (आप इन्हें यहाँ से बदल सकते हैं)
-const ADMIN_ID = 'admin';
-const ADMIN_PASS = 'admin123';
-
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const START_OFFSET = [0, 13, 26, 39];
 const SAFE_SPOTS = [0, 8, 13, 21, 26, 34, 39, 47];
 
-// गेम स्टेट
-let game = {
-  players: [null, null, null, null], // 4 स्लॉट
-  turn: 0,
-  diceValue: null,
-  hasRolled: false,
-  started: false,
-  winner: null,
-  forcedDice: {} // एडमिन द्वारा सेट किए गए नंबर: { playerIndex: number }
-};
+// अगर आपका कोई अलग Admin ID/Password है, तो यहाँ बदल सकते हैं
+const ADMIN_ID = process.env.ADMIN_ID || 'admin';
+const ADMIN_PASS = process.env.ADMIN_PASS || '1234';
 
-function getPublicState() {
+let forcedDice = {};
+let gameState = createInitialState();
+
+function createInitialState() {
   return {
-    players: game.players.map(p => p ? {
-      name: p.name,
-      color: p.color,
-      tokens: p.tokens,
-      isAdmin: p.isAdmin
-    } : null),
-    turn: game.turn,
-    diceValue: game.diceValue,
-    hasRolled: game.hasRolled,
-    started: game.started,
-    winner: game.winner
+    players: [null, null, null, null],
+    turn: 0,
+    diceValue: null,
+    hasRolled: false,
+    started: false,
+    winner: null,
+    consecutiveSixes: 0
   };
 }
 
-function getNextActiveTurn(current) {
+function getNextTurn(current) {
   for (let i = 1; i <= 4; i++) {
     const next = (current + i) % 4;
-    if (game.players[next]) return next;
+    if (gameState.players[next] !== null) {
+      return next;
+    }
   }
   return current;
 }
 
-function getValidTokens(player, dice) {
-  const valid = [];
-  player.tokens.forEach((pos, idx) => {
-    if (pos === -1 && dice === 6) valid.push(idx);
-    else if (pos >= 0 && pos + dice <= 56) valid.push(idx);
+function nextTurn() {
+  gameState.turn = getNextTurn(gameState.turn);
+  gameState.consecutiveSixes = 0;
+}
+
+function hasAnyValidMove(player, dice) {
+  return player.tokens.some(pos => {
+    if (pos === -1) return dice === 6;
+    return pos >= 0 && pos + dice <= 56;
   });
-  return valid;
 }
 
 io.on('connection', (socket) => {
-  // लॉग इन और गेम जॉइन करना
-    socket.on('login', ({ role, name, adminId, adminPass, preferredColor }) => {
+  socket.playerIndex = -1;
+  socket.isAdmin = false;
 
-    let isAdmin = false;
-    let displayName = name ? name.trim() : '';
-
-        if (role === 'admin') {
+  // 1. Login
+  socket.on('login', ({ role, name, preferredColor, adminId, adminPass }) => {
+    if (role === 'admin') {
       if (adminId !== ADMIN_ID || adminPass !== ADMIN_PASS) {
         return socket.emit('loginError', 'गलत Admin ID या Password!');
       }
       socket.isAdmin = true;
-      socket.join('admins'); // एडमिन अलग रूम में रहेगा, 4 खिलाड़ियों की सीट नहीं लेगा
-      socket.emit('loginSuccess', { isAdmin: true });
-      socket.emit('gameState', getPublicState());
-      socket.emit('adminForcedState', game.forcedDice);
+      socket.playerIndex = -1;
+      socket.emit('loginSuccess', { playerIndex: -1, isAdmin: true });
+      socket.emit('adminForcedState', forcedDice);
+      socket.emit('gameState', gameState);
       return;
-    } else {
-      if (!displayName) {
-        return socket.emit('loginError', 'please enter your name first');
-      }
     }
 
-        // खिलाड़ी के चुने हुए रंग का स्लॉट ढूँढना (अगर खाली हो तो)
-    let slotIndex = -1;
-    if (preferredColor) {
-      const requestedIdx = COLORS.indexOf(preferredColor);
-      if (requestedIdx !== -1 && game.players[requestedIdx] === null) {
-        slotIndex = requestedIdx;
-      }
-    }
-    // अगर पसंद का रंग पहले से किसी ने ले लिया है, तो खाली स्लॉट दें
-    if (slotIndex === -1) {
-      slotIndex = game.players.findIndex(p => p === null);
-    }
-    if (slotIndex === -1) {
-      return socket.emit('loginError', 'Game is full already');
+    const playerName = (name || '').trim();
+    if (!playerName) {
+      return socket.emit('loginError', 'कृपया अपना नाम दर्ज करें!');
     }
 
+    if (gameState.started) {
+      return socket.emit('loginError', 'गेम पहले ही शुरू हो चुका है!');
+    }
 
-    game.players[slotIndex] = {
+    let slot = COLORS.indexOf(preferredColor);
+    if (slot === -1 || gameState.players[slot] !== null) {
+      slot = gameState.players.findIndex(p => p === null);
+    }
+
+    if (slot === -1) {
+      return socket.emit('loginError', 'रूम भर चुका है (अधिकतम 4 खिलाड़ी)!');
+    }
+
+    gameState.players[slot] = {
       id: socket.id,
-      name: displayName,
-      color: COLORS[slotIndex],
-      tokens: [-1, -1, -1, -1], // -1 = घर में (base), 0-50 = ट्रैक, 51-55 = होम पाथ, 56 = जीता
-      isAdmin
+      name: playerName,
+      color: COLORS[slot],
+      tokens: [-1, -1, -1, -1]
     };
 
-    socket.playerIndex = slotIndex;
-    socket.isAdmin = isAdmin;
-
-    socket.emit('loginSuccess', { playerIndex: slotIndex, isAdmin, color: COLORS[slotIndex] });
-    io.emit('gameState', getPublicState());
+    socket.playerIndex = slot;
+    socket.emit('loginSuccess', { playerIndex: slot, isAdmin: false });
+    io.emit('message', `${playerName} (${COLORS[slot].toUpperCase()}) गेम में जुड़ गए!`);
+    io.emit('gameState', gameState);
   });
 
-  // गेम शुरू करना (कम से कम 2 प्लेयर होने पर)
+  // 2. Start Game
   socket.on('startGame', () => {
-    const activeCount = game.players.filter(p => p !== null).length;
+    const activeCount = gameState.players.filter(p => p !== null).length;
     if (activeCount < 2) {
-      return socket.emit('message', '2 players are required to start the game');
+      return socket.emit('message', 'गेम शुरू करने के लिए कम से कम 2 खिलाड़ी चाहिए!');
     }
-    game.started = true;
-    game.winner = null;
-    game.turn = game.players.findIndex(p => p !== null);
-    game.diceValue = null;
-    game.hasRolled = false;
-    io.emit('gameState', getPublicState());
-    io.emit('message', 'GAME STARTED!');
+    if (gameState.started) return;
+
+    gameState.started = true;
+    gameState.winner = null;
+    gameState.hasRolled = false;
+    gameState.diceValue = null;
+    gameState.consecutiveSixes = 0;
+    gameState.turn = gameState.players.findIndex(p => p !== null);
+
+    io.emit('message', 'गेम शुरू हो गया!');
+    io.emit('gameState', gameState);
   });
 
-  // एडमिन द्वारा किसी प्लेयर का अगला डाइस नंबर सेट करना
-  socket.on('setForcedDice', ({ targetIndex, value }) => {
-    if (!socket.isAdmin) return; // सिक्योरिटी चेक: सिर्फ एडमिन कर सकता है
-    if (value === null) {
-      delete game.forcedDice[targetIndex];
-    } else if (value >= 1 && value <= 6) {
-      game.forcedDice[targetIndex] = Number(value);
-    }
-    socket.emit('adminForcedState', game.forcedDice);
-  });
-
-  // डाइस रोल करना
+  // 3. Roll Dice (लगातार तीन 6 के नियम के साथ)
   socket.on('rollDice', () => {
-    if (!game.started || game.winner !== null) return;
-    if (socket.playerIndex !== game.turn || game.hasRolled) return;
-
     const pIdx = socket.playerIndex;
-    let roll;
+    if (!gameState.started || gameState.winner || pIdx !== gameState.turn || gameState.hasRolled) {
+      return;
+    }
 
-    // चेक करें कि क्या एडमिन ने इस प्लेयर के लिए कोई नंबर फिक्स किया है
-    if (game.forcedDice[pIdx]) {
-      roll = game.forcedDice[pIdx];
-      delete game.forcedDice[pIdx]; // इस्तेमाल के बाद रीसेट
-      // एडमिन को अपडेट भेजें
-            io.to('admins').emit('adminForcedState', game.forcedDice);
+    const player = gameState.players[pIdx];
+    if (!player) return;
 
+    const dice = forcedDice[pIdx] || (Math.floor(Math.random() * 6) + 1);
+    gameState.diceValue = dice;
+
+    // लगातार तीन 6 चेक करें
+    if (dice === 6) {
+      gameState.consecutiveSixes++;
+      if (gameState.consecutiveSixes === 3) {
+        gameState.hasRolled = false;
+        io.emit('message', `${player.name} के लगातार तीन 6 आ गए! बारी कैंसल।`);
+        nextTurn();
+        io.emit('gameState', gameState);
+        return;
+      }
     } else {
-      roll = Math.floor(Math.random() * 6) + 1;
+      gameState.consecutiveSixes = 0;
     }
 
-    game.diceValue = roll;
-    game.hasRolled = true;
-
-    const player = game.players[pIdx];
-    const validTokens = getValidTokens(player, roll);
-
-    io.emit('gameState', getPublicState());
-
-    // अगर कोई भी गोटी नहीं चल सकती, तो टर्न अगले प्लेयर को दें
-    if (validTokens.length === 0) {
-      setTimeout(() => {
-        game.turn = getNextActiveTurn(game.turn);
-        game.hasRolled = false;
-        game.diceValue = null;
-        io.emit('gameState', getPublicState());
-      }, 1000);
+    // चेक करें कि कोई चाल संभव है या नहीं
+    if (!hasAnyValidMove(player, dice)) {
+      gameState.hasRolled = false;
+      io.emit('message', `${player.name} को ${dice} आया, कोई चाल नहीं।`);
+      nextTurn();
+      io.emit('gameState', gameState);
+      return;
     }
+
+    gameState.hasRolled = true;
+    io.emit('gameState', gameState);
   });
 
-  // गोटी (Token) चलना
-  socket.on('moveToken', (tokenIdx) => {
-    if (!game.started || game.winner !== null) return;
-    if (socket.playerIndex !== game.turn || !game.hasRolled) return;
-
+  // 4. Move Token
+  socket.on('moveToken', (tIdx) => {
     const pIdx = socket.playerIndex;
-    const player = game.players[pIdx];
-    const dice = game.diceValue;
-    const validTokens = getValidTokens(player, dice);
+    if (!gameState.started || gameState.winner || pIdx !== gameState.turn || !gameState.hasRolled) {
+      return;
+    }
 
-    if (!validTokens.includes(tokenIdx)) return;
+    const player = gameState.players[pIdx];
+    if (!player || tIdx < 0 || tIdx > 3) return;
 
-    let bonusTurn = (dice === 6);
+    const currentPos = player.tokens[tIdx];
+    const dice = gameState.diceValue;
 
-    if (player.tokens[tokenIdx] === -1) {
-      player.tokens[tokenIdx] = 0; // गोटी बाहर निकली
+    let newPos = currentPos;
+    if (currentPos === -1) {
+      if (dice !== 6) return;
+      newPos = 0;
     } else {
-      player.tokens[tokenIdx] += dice;
+      if (currentPos + dice > 56) return;
+      newPos = currentPos + dice;
     }
 
-    const newPos = player.tokens[tokenIdx];
+    player.tokens[tIdx] = newPos;
 
-    // अगर गोटी होम पहुँच गई
-    if (newPos === 56) {
-      bonusTurn = true;
-      if (player.tokens.every(t => t === 56)) {
-        game.winner = player.name;
-      }
-    }
-
-    // दुश्मन की गोटी काटना (Capture Logic)
+    // दूसरी गोटी काटने (Capture) का चेक
+    let captured = false;
     if (newPos >= 0 && newPos <= 50) {
       const globalPos = (START_OFFSET[pIdx] + newPos) % 52;
       if (!SAFE_SPOTS.includes(globalPos)) {
-        game.players.forEach((other, otherIdx) => {
-          if (other && otherIdx !== pIdx) {
-            other.tokens.forEach((oPos, oTokenIdx) => {
-              if (oPos >= 0 && oPos <= 50) {
-                const otherGlobal = (START_OFFSET[otherIdx] + oPos) % 52;
-                if (otherGlobal === globalPos) {
-                  other.tokens[oTokenIdx] = -1; // गोटी कट गई!
-                  bonusTurn = true;
-                 
-                }
+        gameState.players.forEach((other, oIdx) => {
+          if (!other || oIdx === pIdx) return;
+          other.tokens.forEach((oPos, otIdx) => {
+            if (oPos >= 0 && oPos <= 50) {
+              const otherGlobal = (START_OFFSET[oIdx] + oPos) % 52;
+              if (otherGlobal === globalPos) {
+                other.tokens[otIdx] = -1;
+                captured = true;
+                io.emit('message', `${player.name} ने ${other.name} की गोटी काट दी!`);
               }
-            });
-          }
+            }
+          });
         });
       }
     }
 
-    if (!bonusTurn && game.winner === null) {
-      game.turn = getNextActiveTurn(game.turn);
+    const reachedHome = (newPos === 56);
+
+    // जीत (Winner) का चेक
+    if (player.tokens.every(pos => pos === 56)) {
+      gameState.winner = player.name;
+      gameState.hasRolled = false;
+      io.emit('message', `🏆 ${player.name} गेम जीत गए!`);
+      io.emit('gameState', gameState);
+      return;
     }
-    game.hasRolled = false;
-    game.diceValue = null;
 
-    io.emit('gameState', getPublicState());
-  });
+    gameState.hasRolled = false;
 
-  // गेम रीसेट (सिर्फ एडमिन के लिए)
-  socket.on('resetGame', () => {
-    if (!socket.isAdmin) return;
-    game.players.forEach(p => { if (p) p.tokens = [-1, -1, -1, -1]; });
-    game.started = false;
-    game.winner = null;
-    game.hasRolled = false;
-    game.diceValue = null;
-    game.forcedDice = {};
-    io.emit('gameState', getPublicState());
-    socket.emit('adminForcedState', game.forcedDice);
-  });
-
-  // डिस्कनेक्ट होने पर
-  socket.on('disconnect', () => {
-    if (socket.playerIndex !== undefined) {
-      game.players[socket.playerIndex] = null;
-      delete game.forcedDice[socket.playerIndex];
-      if (game.turn === socket.playerIndex) {
-        game.turn = getNextActiveTurn(game.turn);
-        game.hasRolled = false;
+    // 6 आने, गोटी काटने, या घर पहुँचने पर दोबारा बारी
+    if (dice === 6 || captured || reachedHome) {
+      if (captured || reachedHome) {
+        gameState.consecutiveSixes = 0;
       }
-      io.emit('gameState', getPublicState());
+    } else {
+      nextTurn();
+    }
+
+    io.emit('gameState', gameState);
+  });
+
+  // 5. Admin: Set Forced Dice
+  socket.on('setForcedDice', ({ targetIndex, value }) => {
+    if (!socket.isAdmin) return;
+    if (value === null) {
+      delete forcedDice[targetIndex];
+    } else {
+      forcedDice[targetIndex] = value;
+    }
+    io.emit('adminForcedState', forcedDice);
+  });
+
+  // 6. Reset Game
+  socket.on('resetGame', () => {
+    forcedDice = {};
+    gameState.players.forEach(p => {
+      if (p) p.tokens = [-1, -1, -1, -1];
+    });
+    gameState.started = false;
+    gameState.winner = null;
+    gameState.diceValue = null;
+    gameState.hasRolled = false;
+    gameState.consecutiveSixes = 0;
+    gameState.turn = 0;
+
+    io.emit('message', 'गेम रीसेट कर दिया गया है!');
+    io.emit('adminForcedState', forcedDice);
+    io.emit('gameState', gameState);
+  });
+
+  // 7. Disconnect
+  socket.on('disconnect', () => {
+    const pIdx = socket.playerIndex;
+    if (pIdx !== -1 && gameState.players[pIdx] && gameState.players[pIdx].id === socket.id) {
+      const leftName = gameState.players[pIdx].name;
+      gameState.players[pIdx] = null;
+      delete forcedDice[pIdx];
+
+      const remaining = gameState.players.filter(p => p !== null);
+      if (remaining.length === 0) {
+        gameState = createInitialState();
+      } else if (gameState.started && gameState.turn === pIdx) {
+        gameState.hasRolled = false;
+        nextTurn();
+      }
+
+      io.emit('message', `${leftName} गेम से बाहर हो गए।`);
+      io.emit('gameState', gameState);
     }
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Ludo Server चल रहा है: http://localhost:${PORT}`));
+server.listen(PORT, () => {
+  console.log(`Ludo server running on port ${PORT}`);
+});

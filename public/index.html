@@ -5,48 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Online Ludo Game</title>
   <script src="/socket.io/socket.io.js"></script>
-  <style>
+    <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     html, body { overflow-x: hidden; }
+
+    /* ===== AESTHETIC LUDO AMBIENT BACKGROUND ===== */
     body {
       margin: 0;
-      background-color: #050714;
-      background-image:
-        linear-gradient(rgba(0, 243, 255, 0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 0, 234, 0.08) 1px, transparent 1px);
-      background-size: 32px 32px;
-      animation: cyberGridMove 10s linear infinite;
+      background: radial-gradient(circle at center, #131b31 0%, #0b1020 65%, #070a14 100%);
       color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
       padding: 12px 12px 90px 12px;
+      position: relative;
     }
 
-    body::before,
+    /* लूडो के चारों रंगों का हल्का और एस्थेटिक कोनों वाला ग्लो */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 10% 15%, rgba(239, 83, 80, 0.14), transparent 42%),
+        radial-gradient(circle at 90% 15%, rgba(76, 175, 80, 0.14), transparent 42%),
+        radial-gradient(circle at 90% 85%, rgba(255, 202, 40, 0.12), transparent 42%),
+        radial-gradient(circle at 10% 85%, rgba(33, 150, 243, 0.14), transparent 42%);
+      pointer-events: none;
+      z-index: 0;
+      animation: ludoAmbientBreathe 8s ease-in-out infinite alternate;
+    }
+
+    /* हल्के तैरते हुए लूडो डाइस, गोटी और सितारे */
     body::after {
       content: "";
       position: fixed;
-      width: 300px;
-      height: 300px;
-      border-radius: 50%;
-      filter: blur(90px);
-      opacity: 0.35;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.11)' stroke-width='1.5'%3E%3Crect x='25' y='30' width='30' height='30' rx='7' transform='rotate(-12 40 45)'/%3E%3Crect x='130' y='125' width='26' height='26' rx='6' transform='rotate(15 143 138)'/%3E%3Ccircle cx='148' cy='42' r='9'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.13)'%3E%3Ccircle cx='34' cy='39' r='2'/%3E%3Ccircle cx='40' cy='45' r='2'/%3E%3Ccircle cx='46' cy='51' r='2'/%3E%3Ccircle cx='138' cy='133' r='1.8'/%3E%3Ccircle cx='148' cy='143' r='1.8'/%3E%3Ccircle cx='148' cy='42' r='3.5'/%3E%3Cpath d='M55 138 L57 143 L62 145 L57 147 L55 152 L53 147 L48 145 L53 143 Z'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 200px 200px;
       pointer-events: none;
       z-index: 0;
-    }
-    body::before {
-      background: #00f3ff;
-      top: -80px;
-      left: -80px;
-      animation: neonFloat1 8s ease-in-out infinite alternate;
-    }
-    body::after {
-      background: #ff00ea;
-      bottom: -80px;
-      right: -80px;
-      animation: neonFloat2 9s ease-in-out infinite alternate;
+      animation: ludoFloatDrift 26s linear infinite;
     }
 
     h2, #loginBox, #gameScreen, #adminPanel {
@@ -130,8 +130,7 @@
       border: 4px solid #00f3ff;
       border-radius: 16px;
       overflow: visible;
-      margin-top: 4px;
-      margin-bottom: 4px;
+      margin: 0;
       position: relative;
       animation: rgbBorderCycle 4s linear infinite;
     }
@@ -334,10 +333,14 @@
       to { transform: scale(1.12); }
     }
 
-    /* RGB Keyframes */
-    @keyframes cyberGridMove {
+    /* Animations */
+    @keyframes ludoAmbientBreathe {
+      0% { opacity: 0.7; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.06); }
+    }
+    @keyframes ludoFloatDrift {
       0% { background-position: 0 0; }
-      100% { background-position: 32px 32px; }
+      100% { background-position: 200px -200px; }
     }
     @keyframes rgbBorderCycle {
       0% { border-color: #00f3ff; box-shadow: 0 0 16px rgba(0, 243, 255, 0.65), inset 0 0 10px rgba(0, 243, 255, 0.25); }
@@ -350,19 +353,12 @@
       50% { background-position: 100% 50%; }
       100% { background-position: 0% 50%; }
     }
-    @keyframes neonFloat1 {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(60px, 60px) scale(1.2); }
-    }
-    @keyframes neonFloat2 {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(-60px, -60px) scale(1.2); }
-    }
     @keyframes loginPop {
       from { opacity: 0; transform: scale(0.94) translateY(20px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
   </style>
+
 </head>
 <body>
   <h2>Online Ludo</h2>

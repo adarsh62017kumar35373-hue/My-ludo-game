@@ -90,11 +90,22 @@ io.on('connection', (socket) => {
       }
     }
 
-    // खाली स्लॉट ढूँढना
-    const slotIndex = game.players.findIndex(p => p === null);
+        // खिलाड़ी के चुने हुए रंग का स्लॉट ढूँढना (अगर खाली हो तो)
+    let slotIndex = -1;
+    if (preferredColor) {
+      const requestedIdx = COLORS.indexOf(preferredColor);
+      if (requestedIdx !== -1 && game.players[requestedIdx] === null) {
+        slotIndex = requestedIdx;
+      }
+    }
+    // अगर पसंद का रंग पहले से किसी ने ले लिया है, तो खाली स्लॉट दें
+    if (slotIndex === -1) {
+      slotIndex = game.players.findIndex(p => p === null);
+    }
     if (slotIndex === -1) {
       return socket.emit('loginError', 'गेम फुल है (4 प्लेयर्स पहले से जुड़े हैं)!');
     }
+
 
     game.players[slotIndex] = {
       id: socket.id,

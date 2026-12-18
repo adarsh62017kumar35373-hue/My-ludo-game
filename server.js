@@ -9,6 +9,13 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use(express.static('public'));
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+
 // एडमिन लॉग इन डिटेल्स (आप इन्हें यहाँ से बदल सकते हैं)
 const ADMIN_ID = 'admin';
 const ADMIN_PASS = 'admin123';

@@ -328,8 +328,7 @@
 
     function login() {
     socket.emit('login', {
-      role: currentRole,
-      name: document.getElementById('playerName').value,
+      role: Role,   name:document.getElementById('playerName').value,
       preferredColor: document.getElementById('playerColor').value,
       adminId: document.getElementById('adminId').value,
       adminPass: document.getElementById('adminPass').value

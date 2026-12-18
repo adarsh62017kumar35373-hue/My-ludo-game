@@ -546,6 +546,95 @@
     if (pos >= 51) return HOME_PATH[pIdx][pos - 51];
     return TRACK[(START_OFFSET[pIdx] + pos) % 52];
   }
+  // ---------- साउंड सिस्टम (बिना किसी MP3 फ़ाइल के) ----------
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, type, duration, vol = 0.15) {
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function soundStep()    { playTone(520, 'sine', 0.08, 0.12); }      // एक-एक कदम की आवाज़
+  function soundSafe()    { playTone(880, 'triangle', 0.25, 0.18); }  // स्टार (Safe) पर बैठने की आवाज़
+  function soundCapture() {                                            // गोटी काटने की आवाज़ + वाइब्रेशन
+    playTone(220, 'sawtooth', 0.18, 0.2);
+    setTimeout(() => playTone(120, 'sawtooth', 0.28, 0.22), 100);
+    if (navigator.vibrate) navigator.vibrate([100, 50, 150]);
+    const w = document.getElementById('boardWrapper') || document.getElementById('board');
+    if (w) {
+      w.classList.remove('shake-effect');
+      void w.offsetWidth;
+      w.classList.add('shake-effect');
+    }
+  }
+  function soundDice()    { playTone(350, 'square', 0.07, 0.08); }    // डाइस घूमने की आवाज़
+
+  // ---------- घूमने वाला डाइस क्लिक ----------
+  function triggerDiceRoll() {
+    const diceEl = document.getElementById('diceDisplay');
+    if (!currentState || !currentState.started || currentState.winner || currentState.turn !== myIndex || currentState.hasRolled) {
+      return;
+    }
+    soundDice();
+    diceEl.classList.add('rolling');
+    socket.emit('rollDice');
+    setTimeout(() => {
+      diceEl.classList.remove('rolling');
+    }, 500);
+  }
+  function rollDice() { triggerDiceRoll(); }
+
+  // ---------- एक-एक कदम चलने (Step-by-step) का एनीमेशन ----------
+  let prevPositions = null;
+  let isAnimatingMove = false;
+  let autoMoveTimer = null;
+
+  function animateStepByStep(pIdx, tIdx, fromPos, toPos, color, isCapture, onDone) {
+    isAnimatingMove = true;
+    let cur = fromPos;
+    const step = () => {
+      cur++;
+      document.querySelectorAll('.anim-token').forEach(e => e.remove());
+      const [r, c] = getCoords(pIdx, tIdx, cur);
+      const cell = document.getElementById(`cell-${r}-${c}`);
+      if (cell) {
+        const tok = document.createElement('div');
+        tok.className = `token ${color} anim-token`;
+        tok.style.zIndex = 20;
+        tok.style.transform = 'scale(1.2)';
+        cell.appendChild(tok);
+      }
+      soundStep();
+
+      if (cur < toPos) {
+        setTimeout(step, 180);
+      } else {
+        setTimeout(() => {
+          document.querySelectorAll('.anim-token').forEach(e => e.remove());
+          const globalPos = (START_OFFSET[pIdx] + toPos) % 52;
+          if (toPos < 51 && SAFE_SPOTS.includes(globalPos)) {
+            soundSafe();
+          }
+          if (isCapture) {
+            soundCapture();
+          }
+          isAnimatingMove = false;
+          if (onDone) onDone();
+        }, 120);
+      }
+    };
+    step();
+  }
 
   function renderGame() {
     if (!currentState) return;

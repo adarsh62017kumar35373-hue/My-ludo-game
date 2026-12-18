@@ -329,14 +329,16 @@
   let currentState = null;
   let forcedDice = {};
 
-  function adminLogin() {
+    function adminLogin() {
+    const customName = document.getElementById('adminName').value.trim();
     socket.emit('login', {
       role: 'admin',
-      name: 'Admin',
+      name: customName || 'Player',
       adminId: document.getElementById('adminId').value,
       adminPass: document.getElementById('adminPass').value
     });
   }
+
 
   socket.on('loginError', (msg) => {
     document.getElementById('loginError').innerText = msg;

@@ -723,28 +723,102 @@
   let isAnimatingMove = false;
   let autoMoveTimer = null;
 
-  function drawTokens(skipInfo) {
+    function drawTokens(skipInfo) {
     document.querySelectorAll('.token:not(.anim-token)').forEach(el => el.remove());
     if (!currentState || !currentState.players) return;
+
+    const rotations = [270, 180, 90, 0];
+    const myAngle = (myIndex >= 0 && rotations[myIndex]) ? rotations[myIndex] : 0;
+
+    // हर बॉक्स में रंग के हिसाब से गोटियों को ग्रुप करें
+    const cellGroups = {};
 
     currentState.players.forEach((p, pIdx) => {
       if (!p) return;
       p.tokens.forEach((pos, tIdx) => {
         if (skipInfo && skipInfo.pIdx === pIdx && skipInfo.tIdx === tIdx) return;
         const [r, c] = getCoords(pIdx, tIdx, pos);
-        const cell = document.getElementById(`cell-${r}-${c}`);
-        if (!cell) return;
-
-        const tok = document.createElement('div');
-        tok.className = `token ${p.color}`;
+        const cellId = `cell-${r}-${c}`;
+        if (!document.getElementById(cellId)) return;
 
         const canMove = currentState.started && !currentState.winner && currentState.turn === myIndex && pIdx === myIndex && currentState.hasRolled &&
           ((pos === -1 && currentState.diceValue === 6) || (pos >= 0 && pos + currentState.diceValue <= 56));
 
-        if (canMove) {
-          tok.classList.add('movable');
-          tok.onclick = () => socket.emit('moveToken', tIdx);
+        if (!cellGroups[cellId]) cellGroups[cellId] = {};
+        if (!cellGroups[cellId][pIdx]) {
+          cellGroups[cellId][pIdx] = {
+            color: p.color,
+            count: 0,
+            movableTokenIdx: null
+          };
         }
+
+        cellGroups[cellId][pIdx].count++;
+        if (canMove && cellGroups[cellId][pIdx].movableTokenIdx === null) {
+          cellGroups[cellId][pIdx].movableTokenIdx = tIdx;
+        }
+      });
+    });
+
+    // हर बॉक्स की गोटियों को साफ़ और बड़े साइज़ में ड्रॉ करें
+    Object.entries(cellGroups).forEach(([cellId, colorMap]) => {
+      const cell = document.getElementById(cellId);
+      const groups = Object.values(colorMap);
+      const totalColors = groups.length;
+
+      groups.forEach((group, i) => {
+        const tok = document.createElement('div');
+        tok.className = `token ${group.color}`;
+        tok.style.display = 'flex';
+        tok.style.alignItems = 'center';
+        tok.style.justifyContent = 'center';
+
+        // अगर एक ही रंग की 1 से ज़्यादा गोटियाँ हैं, तो बीच में नंबर (2, 3, 4) दिखाएँ
+        if (group.count > 1) {
+          const badge = document.createElement('span');
+          badge.textContent = group.count;
+          badge.style.fontSize = totalColors > 1 ? '9px' : '11px';
+          badge.style.fontWeight = '900';
+          badge.style.lineHeight = '1';
+          badge.style.color = group.color === 'yellow' ? '#000' : '#fff';
+          badge.style.textShadow = group.color === 'yellow' ? 'none' : '0 1px 2px #000';
+          badge.style.transform = `rotate(${-myAngle}deg)`;
+          badge.style.pointerEvents = 'none';
+          tok.appendChild(badge);
+        }
+
+        if (group.movableTokenIdx !== null) {
+          tok.classList.add('movable');
+          tok.style.zIndex = '15';
+          tok.onclick = () => socket.emit('moveToken', group.movableTokenIdx);
+        }
+
+        // अलग-अलग रंग होने पर भी साइज़ 58% से छोटा नहीं होगा
+        if (totalColors === 2) {
+          tok.style.width = '64%';
+          tok.style.height = '64%';
+          tok.style.borderWidth = '1.5px';
+          tok.style.top = '18%';
+          tok.style.left = i === 0 ? '0%' : '36%';
+        } else if (totalColors === 3) {
+          const pos3 = [
+            { top: '0%', left: '20%' },
+            { top: '40%', left: '0%' },
+            { top: '40%', left: '40%' }
+          ];
+          tok.style.width = '60%';
+          tok.style.height = '60%';
+          tok.style.borderWidth = '1.5px';
+          tok.style.top = pos3[i].top;
+          tok.style.left = pos3[i].left;
+        } else if (totalColors >= 4) {
+          tok.style.width = '58%';
+          tok.style.height = '58%';
+          tok.style.borderWidth = '1.5px';
+          tok.style.left = (i % 2 === 0 ? 0 : 42) + '%';
+          tok.style.top = (Math.floor(i / 2) % 2 === 0 ? 0 : 42) + '%';
+        }
+
         cell.appendChild(tok);
       });
     });

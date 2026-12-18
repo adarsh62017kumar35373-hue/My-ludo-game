@@ -246,6 +246,123 @@
       from { transform: scale(1); }
       to { transform: scale(1.12); }
     }
+    /* Animated Background for Both Login & Game Screen */
+    body {
+      background: linear-gradient(-45deg, #090d1f, #1c1245, #0a2a47, #241038) !important;
+      background-size: 400% 400% !important;
+      animation: bgGradientFlow 12s ease infinite;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::before {
+      background: #3b82f6;
+      top: -70px;
+      left: -70px;
+      animation: orbFloat1 9s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      background: #a855f7;
+      bottom: -70px;
+      right: -70px;
+      animation: orbFloat2 11s ease-in-out infinite alternate;
+    }
+
+    /* Keep Login, Game, and Admin above background glow */
+    h2, #loginScreen, #gameScreen, #adminPanel {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Login Box Entrance & Glow Animation */
+    #loginScreen {
+      animation: loginSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards, boxGlowPulse 4s ease-in-out infinite;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    #loginScreen input,
+    #loginScreen select,
+    #loginScreen button {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #loginScreen button:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+    }
+
+    #loginScreen button:active {
+      transform: scale(0.96);
+    }
+
+    /* Game Board Entrance & Neon Aura Animation */
+    #board, .board {
+      animation: boardPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards, boardAura 5s ease-in-out infinite alternate;
+      border-radius: 12px;
+    }
+
+    @keyframes bgGradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes orbFloat1 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(50px, 65px) scale(1.25); }
+    }
+
+    @keyframes orbFloat2 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-50px, -60px) scale(1.25); }
+    }
+
+    @keyframes loginSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes boxGlowPulse {
+      0%, 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 15px rgba(59, 130, 246, 0.2); }
+      50% { box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5), 0 0 28px rgba(168, 85, 247, 0.4); }
+    }
+
+    @keyframes boardPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes boardAura {
+      0% { box-shadow: 0 0 18px rgba(59, 130, 246, 0.35), 0 12px 30px rgba(0, 0, 0, 0.6); }
+      100% { box-shadow: 0 0 28px rgba(168, 85, 247, 0.55), 0 12px 35px rgba(0, 0, 0, 0.65); }
+    }
+
   </style>
 </head>
 <body>

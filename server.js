@@ -2,12 +2,24 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
+
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/admin', (req, res) => {
+  const adminFile = path.join(__dirname, 'public', 'admin.html');
+  if (fs.existsSync(adminFile)) {
+    res.sendFile(adminFile);
+  } else {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  }
+});
+
 
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const START_OFFSET = [0, 13, 26, 39];
